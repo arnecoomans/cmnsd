@@ -22,7 +22,7 @@ class Storyline(TokenMixin, StatusMixin, VisibilityMixin, models.Model):
     return {'chapter': chapter}
 ```
 
-- **`@api_model(name=None, *, status=True, visibility=True, search_fields=())`** - registers the model under its lowercase name. Status and visibility filtering are applied when the model has them; `False` turns that off for a field that means something else.
+- **`@api_model(name=None, *, status=True, visibility=True, search_fields=(), filter_fields=())`** - registers the model under its lowercase name. Status and visibility filtering are applied when the model has them; `False` turns that off for a field that means something else. `filter_fields`: stored fields a list may be filtered on without exposing them for reading - e.g. `date_created`, for "added in October" (checked: `cmnsd.api.E003`).
 - **`@api_field(*, readonly=True)`** - exposes a stored field or a method for reading. An undecorated field can't be read, and can't be filtered on.
 - **`@api_action(*, requires_auth=True)`** - exposes a method that changes something. Called as `method(request=..., data=...)`; returns a dict.
 
@@ -50,7 +50,8 @@ Before anything else, every endpoint finds the object among those the viewer may
 Only what's declared narrows a list (`api/filtering.py`):
 
 - `?q=jan bakker` - every word must match one of `search_fields` (`CMNSD_SEARCH_CHARACTER` sets the name).
-- `?<field>=value` - an exact match, only on stored fields exposed with `@api_field`.
+- `?<field>=value` - an exact match, only on stored fields exposed with `@api_field` or named in `filter_fields`.
+- `?<field>__gte=value` (also `__gt`, `__lt`, `__lte`) - a range on such a field when it's a date, timestamp, time or number. A timestamp's bare date is its midnight in the site's time zone, so "added in October" is `?date_created__gte=2026-10-01&date_created__lt=2026-11-01`. No other lookups, no relations.
 - A model may add its own search with a classmethod `api_search_q(term, request)` returning a `Q` - and must only search what the viewer may see.
 - `format=picker` - compact rows for a picker, best match first. Nothing revoked or deleted (StatusMixin): staff may see it, but a picker chooses something to link or mention. Drafts are offered.
 

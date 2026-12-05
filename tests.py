@@ -226,3 +226,46 @@ class ContainsLookupTests(TestCase):
       # The lookup exists and wraps both sides in UNACCENT().
       sql = str(get_user_model().objects.filter(**{contains('username'): 'riedé'}).query)
       self.assertEqual(sql.count('UNACCENT('), 2)
+
+
+class RangeFilterTests(TestCase):
+  """cmnsd.api.filtering.filter_queryset: ?<field>__gte= (and __gt, __lt,
+  __lte) on an allowed date, time or number field - a timestamp's bare
+  date read in the site's time zone; nothing else gets a lookup."""
+
+  ENTRY = {'name': 'user', 'fields': {}, 'filter_fields': ['date_joined', 'username'], 'search_fields': []}
+
+  def setUp(self):
+    from datetime import datetime
+    from django.utils import timezone
+    User = get_user_model()
+    self.users = {}
+    for name, day, hour in (('sep', (2026, 9, 30), 23), ('oct', (2026, 10, 12), 0), ('nov', (2026, 11, 1), 0)):
+      user = User.objects.create(username=name)
+      User.objects.filter(pk=user.pk).update(date_joined=timezone.make_aware(datetime(*day, hour, 30)))
+      self.users[name] = user
+
+  def names(self, query):
+    from django.http import QueryDict
+    from cmnsd.api.filtering import filter_queryset
+    qs, _query, errors = filter_queryset(get_user_model(), self.ENTRY, get_user_model().objects.all(), QueryDict(query))
+    return sorted(qs.values_list('username', flat=True)), errors
+
+  def test_a_month(self):
+    names, errors = self.names('date_joined__gte=2026-10-01&date_joined__lt=2026-11-01')
+    self.assertEqual((names, errors), (['oct'], {}))   # 23:30 on 30 Sep and 00:30 on 1 Nov, local time, stay out
+
+  def test_each_lookup(self):
+    self.assertEqual(self.names('date_joined__gt=2026-10-12')[0], ['nov', 'oct'])    # oct joined at 00:30
+    self.assertEqual(self.names('date_joined__lte=2026-10-12')[0], ['sep'])
+    self.assertEqual(self.names('date_joined__lt=2026-10-13T00:00')[0], ['oct', 'sep'])
+    self.assertEqual(self.names('date_joined__gte=')[0], ['nov', 'oct', 'sep'])       # empty: no filter
+
+  def test_refused(self):
+    _names, errors = self.names('username__gte=m')                       # text has no range
+    self.assertEqual(errors, {'unknown_filters': ['username__gte']})
+    _names, errors = self.names('date_joined__year=2026&date_joined__in=1&is_staff=1')   # other lookups, an unlisted field
+    self.assertEqual(errors, {'unknown_filters': ['date_joined__year', 'date_joined__in', 'is_staff']})
+    _names, errors = self.names('date_joined__gte=morgen')
+    self.assertEqual(errors, {'invalid_filters': ['date_joined__gte']})
+    self.assertEqual(self.names('username=oct')[0], ['oct'])             # exact match on a filter field

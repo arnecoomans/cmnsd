@@ -26,7 +26,7 @@ def detect_capabilities(model_cls):
   return caps
 
 
-def api_model(name=None, *, status=True, visibility=True, search_fields=()):
+def api_model(name=None, *, status=True, visibility=True, search_fields=(), filter_fields=()):
   """
   Register a model class as accessible via the CMNSD dynamic API.
 
@@ -36,6 +36,13 @@ def api_model(name=None, *, status=True, visibility=True, search_fields=()):
     isn't free-text searchable. Explicit, like @api_field - nothing is
     searchable unless listed here (cmnsd/api/filtering.py, checked by
     check_api_search_fields).
+
+  filter_fields:
+    Stored fields a list may be filtered on (?<field>=, and a range on a
+    date, time or number: ?<field>__gte= ...) without exposing them for
+    reading - e.g. date_created, for "added in October". A field exposed
+    via @api_field is filterable already (cmnsd/api/filtering.py, checked
+    by check_api_filter_fields).
 
   status / visibility:
     True          (default) = auto-detect via duck-typing, apply CMNSD default logic if found
@@ -49,6 +56,7 @@ def api_model(name=None, *, status=True, visibility=True, search_fields=()):
       "capabilities": {}, "fields": {}, "actions": {},
     })
     entry["search_fields"] = list(search_fields)
+    entry["filter_fields"] = list(filter_fields)
     detected = detect_capabilities(model_cls)
     for cap, requested in (('status', status), ('visibility', visibility)):
       if requested is False:

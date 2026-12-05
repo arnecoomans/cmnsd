@@ -86,3 +86,24 @@ def check_api_search_fields(app_configs, **kwargs):
           id="cmnsd.api.E002",
         ))
   return errors
+
+
+@register()
+def check_api_filter_fields(app_configs, **kwargs):
+  """Every name in @api_model(filter_fields=[...]) must be a stored,
+  non-relation field on the model - a filter on a typo would silently do
+  nothing, one on a relation would traverse it."""
+  errors = []
+  for model_cls, entry in API_REGISTRY.items():
+    for name in entry.get('filter_fields', []):
+      try:
+        field = model_cls._meta.get_field(name)
+      except FieldDoesNotExist:
+        field = None
+      if field is None or field.is_relation or not field.concrete:
+        errors.append(Error(
+          f"{model_cls.__name__}: filter_fields entry '{name}' is not a stored "
+          "field on this model (and not a relation).",
+          id="cmnsd.api.E003",
+        ))
+  return errors

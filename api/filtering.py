@@ -5,22 +5,36 @@
   always return the same objects for the same query string.
 
   Explicit allowlist, not "any model field": a filter parameter is only
-  honored for a stored field exposed via @api_field, and free-text search
-  only covers @api_model(search_fields=[...]). No __ lookups or relation
-  traversal - an open filter lets a caller ask yes/no questions about
-  data they can't see (e.g. ?related_user__email__startswith=a), even
-  though the objects themselves are visibility-filtered.
+  honored for a stored field exposed via @api_field or named in
+  @api_model(filter_fields=[...]), and free-text search only covers
+  @api_model(search_fields=[...]). The only __ lookups are a range on an
+  allowed date, time or number field (__gt, __gte, __lt, __lte) - no
+  relation traversal: an open filter lets a caller ask yes/no questions
+  about data they can't see (e.g. ?related_user__email__startswith=a),
+  even though the objects themselves are visibility-filtered.
 '''
+
+import datetime
 
 from django.conf import settings
 from django.core.exceptions import FieldDoesNotExist, ValidationError
+from django.db import models
 from django.db.models import Q
+from django.utils import timezone
 
 from cmnsd.api.registry import API_REGISTRY
 from cmnsd.models.search import contains
 
 # Query parameters with a meaning of their own, never treated as filters.
 _RESERVED_PARAMS = {'format'}
+
+# A range: ?date_created__gte=2026-10-01&date_created__lt=2026-11-01 - on
+# fields with an order that means something (not text, not a choice).
+RANGE_LOOKUPS = ('gt', 'gte', 'lt', 'lte')
+RANGE_FIELDS = (
+  models.DateField, models.DateTimeField, models.TimeField,
+  models.IntegerField, models.FloatField, models.DecimalField,
+)
 
 
 def search_character():
@@ -47,16 +61,25 @@ def visible_queryset(model_cls, entry, request, queryset=None):
 
 
 def filterable_fields(model_cls, entry):
-  """Stored fields exposed via @api_field - the only names a filter
-  parameter may use. Methods exposed via @api_field aren't filterable:
-  they have no column to filter on."""
+  """Stored fields exposed via @api_field or named in filter_fields - the
+  only names a filter parameter may use. Methods exposed via @api_field
+  aren't filterable: they have no column to filter on."""
   names = {}
-  for name in entry['fields']:
+  for name in [*entry['fields'], *entry.get('filter_fields', [])]:
     try:
       names[name] = model_cls._meta.get_field(name)
     except FieldDoesNotExist:
       continue
   return names
+
+
+def _filter_value(field, raw):
+  """The field's own conversion; a timestamp given without a zone (a bare
+  date: 2026-10-12 is its midnight) is read in the site's time zone."""
+  value = field.to_python(raw)
+  if isinstance(value, datetime.datetime) and settings.USE_TZ and timezone.is_naive(value):
+    value = timezone.make_aware(value)
+  return value
 
 
 def filter_queryset(model_cls, entry, queryset, params, request=None):
@@ -70,9 +93,14 @@ def filter_queryset(model_cls, entry, queryset, params, request=None):
     for searching related data the model vets itself (e.g. an event by the
     names of the people the viewer may see). It's the model's job to only
     search what the viewer may see.
-  - ?<field>=value: exact match on an @api_field-exposed stored field,
-    value converted via the field's own to_python(), and checked against
-    the field's choices if it has any. An empty value means no filter.
+  - ?<field>=value: exact match on an allowed stored field (filterable_
+    fields), value converted via the field's own to_python(), and checked
+    against the field's choices if it has any. An empty value means no
+    filter.
+  - ?<field>__gte=value (__gt, __lt, __lte): a range on an allowed date,
+    time or number field - "added in October" is date_created__gte=
+    2026-10-01&date_created__lt=2026-11-01. A timestamp's bare date is its
+    midnight in the site's time zone.
 
   Returns (queryset, query, errors). Unknown or invalid parameters are
   ignored and reported, not fatal - same partial-success stance as the
@@ -106,19 +134,20 @@ def filter_queryset(model_cls, entry, queryset, params, request=None):
   for key in params:
     if key in _RESERVED_PARAMS or key == q_char:
       continue
-    field = allowed.get(key)
-    if field is None:
+    name, _sep, lookup = key.partition('__')
+    field = allowed.get(name)
+    if field is None or (lookup and (lookup not in RANGE_LOOKUPS or not isinstance(field, RANGE_FIELDS))):
       unknown.append(key)
       continue
     raw = params.get(key)
     if raw in ('', None):
       continue  # ?field= means "no filter on field" (e.g. an "All" option)
     try:
-      value = field.to_python(raw)
+      value = _filter_value(field, raw)
     except ValidationError:
       invalid.append(key)
       continue
-    if field.choices and value not in {choice for choice, _label in field.flatchoices}:
+    if not lookup and field.choices and value not in {choice for choice, _label in field.flatchoices}:
       invalid.append(key)
       continue
     queryset = queryset.filter(**{key: value})
