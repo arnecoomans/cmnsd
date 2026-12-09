@@ -1,0 +1,6 @@
+{% load i18n %}<!doctype html>
+<html><body style="font-family: -apple-system, Segoe UI, Helvetica, Arial, sans-serif; color: #111827; line-height: 1.5; max-width: 520px; margin: 0 auto; padding: 24px;">
+  <p>{% blocktranslate with site=site_name %}Your account for {{ site }} has been approved - you can sign in now.{% endblocktranslate %}</p>
+  <p><a href="{{ url }}" style="display: inline-block; padding: 11px 20px; background: #374151; color: #fff; border-radius: 10px; text-decoration: none; font-weight: 600;">{% translate "sign in"|capfirst %}</a></p>
+  <p style="font-size: 13px; color: #6b7280;">{% blocktranslate with username=user.username %}Your username: {{ username }}{% endblocktranslate %}<br>{% translate "Forgot your password? The sign-in page lets you set a new one." %}</p>
+</body></html>

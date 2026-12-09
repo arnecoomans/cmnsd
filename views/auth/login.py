@@ -6,7 +6,7 @@ from django.contrib.auth.views import LoginView
 from django.shortcuts import redirect
 from django.utils.translation import gettext as _
 
-from cmnsd import login_links, login_throttle
+from cmnsd import login_links, login_throttle, registration
 
 logger = logging.getLogger(__name__)
 
@@ -39,4 +39,21 @@ class RedirectAuthenticatedLoginView(LoginView):
       if login_links.enabled():
         message = f"{message} {_('Or mail yourself a login link.')}"
       messages.error(self.request, message)
+    elif self.waiting(form):
+      # The right password, but the account still waits for approval:
+      # said so, not "wrong password" - only to whoever knows the password.
+      form.errors['__all__'] = form.error_class([_("Your account is waiting for approval. You'll get an email when you can sign in.")])
     return super().form_invalid(form)
+
+  @staticmethod
+  def waiting(form):
+    """Whether these credentials are right for an account that waits for
+    approval (cmnsd/registration.py) - Django's backends refuse an inactive
+    account before the password is looked at."""
+    from django.contrib.auth import get_user_model
+    User = get_user_model()
+    username, password = form.data.get('username'), form.data.get('password')
+    if not username or not password:
+      return False
+    user = User._default_manager.filter(**{User.USERNAME_FIELD: username}).first()
+    return registration.is_waiting(user) and user.check_password(password)

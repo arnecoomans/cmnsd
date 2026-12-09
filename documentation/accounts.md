@@ -61,6 +61,9 @@ CMNSD_REGISTRATION_REQUIRES_APPROVAL = True
 
 New accounts start inactive. Django already refuses to sign in an inactive user, so nothing else is needed: staff approve an account by ticking **Active** on the user in the admin.
 
+- **After registering** they read that they'll get an email when they can sign in. Signing in before that, with the right password, says the account is waiting for approval (`views/auth/login.py`) - a wrong password gets the usual answer. *Waiting*: inactive and never signed in (`registration.is_waiting`); someone switched off later isn't.
+- **The email:** `registration.send_approved(request, user)` tells them they can sign in - the sign-in page, their username, how to set a new password - in their chosen language, else `LANGUAGE_CODE`. Call it where the project approves accounts; ticking **Active** in the admin sends nothing.
+
 ### Why they'd like an account
 
 Whoever approves may not know who registered. So the form asks why (`CMNSD_REGISTRATION_REASON`, `cmnsd/registration.py`):

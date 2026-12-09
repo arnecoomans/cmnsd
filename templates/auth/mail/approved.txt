@@ -1,0 +1,6 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with site=site_name %}Your account for {{ site }} has been approved - you can sign in now:{% endblocktranslate %}
+{{ url }}
+
+{% blocktranslate with username=user.username %}Your username: {{ username }}{% endblocktranslate %}
+{% translate "Forgot your password? The sign-in page lets you set a new one." %}
+{% endautoescape %}

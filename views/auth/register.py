@@ -61,7 +61,7 @@ def register(request):
         # (cmnsd's ThrottleBackend first), login() can't pick one itself.
         login(request, user, backend='django.contrib.auth.backends.ModelBackend')
         return redirect(request.POST.get('next') or '/')
-      messages.info(request, _('Thanks for registering - your account is pending approval before you can sign in.'))
+      messages.info(request, _("Thanks for registering - your account is pending approval before you can sign in. You'll get an email when you can."))
       return redirect('login')
   else:
     form = RegistrationForm()

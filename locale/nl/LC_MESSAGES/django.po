@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: cmnsd\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 20:45+0100\n"
+"POT-Creation-Date: 2026-12-09 20:53+0100\n"
 "PO-Revision-Date: 2026-10-31 12:00+0100\n"
 "Last-Translator: Arne Coomans\n"
 "Language-Team: Dutch\n"
@@ -517,7 +517,7 @@ msgstr "naar de startpagina"
 #: templates/auth/login.html:4 templates/auth/login.html:108
 #: templates/auth/login.html:141 templates/auth/login_link.html:12
 #: templates/auth/login_link.html:18 templates/auth/login_link.html:27
-#: templates/auth/mail/login_link.html:5
+#: templates/auth/mail/approved.html:4 templates/auth/mail/login_link.html:5
 #: templates/auth/password_reset_complete.html:33
 #: templates/auth/register.html:183 templates/errorpages/403.html:11
 msgid "sign in"
@@ -683,6 +683,31 @@ msgstr "versturen"
 msgid "cancel"
 msgstr "annuleren"
 
+#: templates/auth/mail/approved.html:3
+#, python-format
+msgid "Your account for %(site)s has been approved - you can sign in now."
+msgstr "Je account voor %(site)s is goedgekeurd - je kunt nu inloggen."
+
+#: templates/auth/mail/approved.html:5 templates/auth/mail/approved.txt:4
+#: templates/auth/mail/login_link.html:7 templates/auth/mail/login_link.txt:10
+#, python-format
+msgid "Your username: %(username)s"
+msgstr "Je gebruikersnaam: %(username)s"
+
+#: templates/auth/mail/approved.html:5 templates/auth/mail/approved.txt:5
+msgid "Forgot your password? The sign-in page lets you set a new one."
+msgstr "Wachtwoord vergeten? Op de inlogpagina kun je een nieuw instellen."
+
+#: templates/auth/mail/approved.txt:1
+#, python-format
+msgid "Your account for %(site)s has been approved - you can sign in now:"
+msgstr "Je account voor %(site)s is goedgekeurd - je kunt nu inloggen:"
+
+#: templates/auth/mail/approved_subject.txt:1
+#, python-format
+msgid "Your account for %(site)s is approved"
+msgstr "Je account voor %(site)s is goedgekeurd"
+
 #: templates/auth/mail/login_link.html:3 templates/auth/mail/login_link.txt:1
 #, python-format
 msgid "%(name)s invites you to %(site)s."
@@ -705,11 +730,6 @@ msgid ""
 msgstr ""
 "Niet aangevraagd? Dan kun je deze mail negeren - zonder deze link kan "
 "niemand inloggen."
-
-#: templates/auth/mail/login_link.html:7 templates/auth/mail/login_link.txt:10
-#, python-format
-msgid "Your username: %(username)s"
-msgstr "Je gebruikersnaam: %(username)s"
 
 #: templates/auth/mail/login_link.txt:5
 msgid "Sign in with this link - no password needed:"
@@ -1039,6 +1059,14 @@ msgstr "Te vaak geprobeerd in te loggen. Probeer het over een tijdje opnieuw."
 msgid "Or mail yourself a login link."
 msgstr "Of mail jezelf een inloglink."
 
+#: views/auth/login.py:45
+msgid ""
+"Your account is waiting for approval. You'll get an email when you can sign "
+"in."
+msgstr ""
+"Je account wacht nog op goedkeuring. Je krijgt een e-mail zodra je kunt "
+"inloggen."
+
 #: views/auth/login_link.py:103
 msgid "personal message"
 msgstr "persoonlijk bericht"
@@ -1087,10 +1115,10 @@ msgstr "Profiel bijgewerkt."
 #: views/auth/register.py:64
 msgid ""
 "Thanks for registering - your account is pending approval before you can "
-"sign in."
+"sign in. You'll get an email when you can."
 msgstr ""
 "Bedankt voor je aanmelding - je account moet eerst worden goedgekeurd "
-"voordat je kunt inloggen."
+"voordat je kunt inloggen. Je krijgt een e-mail zodra dat kan."
 
 #: views/ui.py:63
 msgid "Edit mode is on."

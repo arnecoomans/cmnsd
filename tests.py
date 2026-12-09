@@ -319,3 +319,27 @@ class RegistrationReasonTests(TestCase):
       self.assertEqual(check_registration_reason(None), [])
     with override_settings(CMNSD_REGISTRATION_REQUIRES_APPROVAL=False):
       self.assertEqual(check_registration_reason(None), [])
+
+
+class WaitingForApprovalTests(TestCase):
+  """Signing in while the account waits for approval: with the right
+  password it says so; with a wrong one the usual answer."""
+
+  def setUp(self):
+    self.user = get_user_model().objects.create_user('wachter', password='een-lang-wachtwoord-7', is_active=False)
+
+  def test_signing_in_while_waiting(self):
+    page = self.client.post(reverse('login'), {'username': 'wachter', 'password': 'een-lang-wachtwoord-7'}).content.decode()
+    self.assertIn('waiting for approval', page)
+    page = self.client.post(reverse('login'), {'username': 'wachter', 'password': 'fout'}).content.decode()
+    self.assertNotIn('waiting for approval', page)
+    # Switched off after signing in before: not waiting - the usual answer.
+    get_user_model().objects.filter(pk=self.user.pk).update(last_login='2026-01-01T00:00:00Z')
+    page = self.client.post(reverse('login'), {'username': 'wachter', 'password': 'een-lang-wachtwoord-7'}).content.decode()
+    self.assertNotIn('waiting for approval', page)
+
+  @override_settings(CMNSD_REGISTRATION_REQUIRES_APPROVAL=True, CMNSD_REGISTRATION_REASON=False)
+  def test_after_registering(self):
+    data = {'email': 'anna@example.com', 'username': 'anna', 'password1': 'een-lang-wachtwoord-7', 'password2': 'een-lang-wachtwoord-7'}
+    page = self.client.post(reverse('register'), data, follow=True).content.decode()
+    self.assertIn("get an email when you can", page.replace('&#x27;', "'"))

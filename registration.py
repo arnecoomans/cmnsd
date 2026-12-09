@@ -1,6 +1,6 @@
 """
-Registration settings in one place (forms/registration.py, views/auth/
-register.py, checks/LoginChecks.py).
+Registration settings and approval in one place (forms/registration.py,
+views/auth/register.py, views/auth/login.py, checks/LoginChecks.py).
 
 CMNSD_REGISTRATION_REASON - ask why someone wants an account:
   'required', 'optional' or False. Unset: 'required' when accounts need
@@ -31,3 +31,36 @@ def reason_mode():
 
 def reason_help():
   return getattr(settings, 'CMNSD_REGISTRATION_REASON_HELP', None) or _("For example: who you are, and how you know us.")
+
+
+def is_waiting(user):
+  """Waiting for approval: inactive and never signed in - one switched off
+  later has signed in before, and isn't waiting."""
+  return user is not None and not user.is_active and user.last_login is None
+
+
+def _language(user):
+  """The user's chosen language, else the site's."""
+  from django.conf import settings as conf
+  chosen = getattr(getattr(user, 'preferences', None), 'language', '')
+  return chosen or conf.LANGUAGE_CODE
+
+
+def send_approved(request, user):
+  """Tell someone their account is approved: they may sign in now - with a
+  link to the sign-in page and their username. Call it where accounts are
+  approved (approving in the admin, by ticking Active, sends nothing).
+  Raises what the mail backend raises - the caller says so to staff."""
+  from django.core.mail import EmailMultiAlternatives
+  from django.template.loader import render_to_string
+  from django.urls import reverse
+  from django.utils import translation
+  context = {
+    'user': user, 'url': request.build_absolute_uri(reverse('login')),
+    'site_name': getattr(settings, 'SITE_NAME', '') or request.get_host(),
+  }
+  with translation.override(_language(user)):
+    subject = ' '.join(render_to_string('auth/mail/approved_subject.txt', context).split())
+    mail = EmailMultiAlternatives(subject, render_to_string('auth/mail/approved.txt', context), settings.DEFAULT_FROM_EMAIL, [user.email])
+    mail.attach_alternative(render_to_string('auth/mail/approved.html', context), 'text/html')
+  mail.send()
