@@ -46,7 +46,8 @@
     color: #374151;
     margin-bottom: 6px;
   }
-  .auth-field input {
+  .auth-field input,
+  .auth-field textarea {
     width: 100%;
     padding: 10px 12px;
     border: 1px solid #d1d5db;
@@ -58,7 +59,9 @@
     outline: none;
     transition: border-color .15s;
   }
-  .auth-field input:focus {
+  .auth-field textarea { resize: vertical; }
+  .auth-field input:focus,
+  .auth-field textarea:focus {
     border-color: #9ca3af;
     background: #fff;
     box-shadow: 0 0 0 3px rgba(156,163,175,.2);
@@ -163,6 +166,15 @@
         {{ form.password2 }}
         {% if form.password2.errors %}<div class="auth-field__errors">{% for e in form.password2.errors %}{{ e }}{% endfor %}</div>{% endif %}
       </div>
+
+      {% if form.reason %}
+        <div class="auth-field">
+          {% translate form.reason.label_tag %}
+          {{ form.reason }}
+          {% if form.reason.help_text %}<div class="auth-hint">{{ form.reason.help_text }}</div>{% endif %}
+          {% if form.reason.errors %}<div class="auth-field__errors">{% for e in form.reason.errors %}{{ e }}{% endfor %}</div>{% endif %}
+        </div>
+      {% endif %}
 
       <button type="submit" class="auth-btn">{% translate "create account"|capfirst %}</button>
     </form>

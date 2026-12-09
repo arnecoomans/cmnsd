@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.core.checks import register, Warning
 
-from cmnsd import login_throttle
+from cmnsd import login_throttle, registration
 
 
 @register()
@@ -18,5 +18,18 @@ def check_login_throttle(app_configs, **kwargs):
       hint=f"AUTHENTICATION_BACKENDS = ['{login_throttle.BACKEND}', 'django.contrib.auth.backends.ModelBackend'] - "
            "or set CMNSD_LOGIN_ATTEMPTS_PER_ACCOUNT and CMNSD_LOGIN_ATTEMPTS_PER_IP to 0.",
       id='cmnsd.auth.W001',
+    )]
+  return []
+
+
+@register()
+def check_registration_reason(app_configs, **kwargs):
+  """A reason asked at registration that nobody reads: accounts don't wait
+  for approval, so nobody decides on it - and the form is longer for nothing."""
+  if getattr(settings, 'CMNSD_REGISTRATION_REASON', None) and registration.reason_mode() and not registration.requires_approval():
+    return [Warning(
+      "A reason is asked at registration, but accounts don't need approval: nobody reads it.",
+      hint="Set CMNSD_REGISTRATION_REQUIRES_APPROVAL = True, or leave CMNSD_REGISTRATION_REASON unset (it follows approval).",
+      id='cmnsd.auth.W002',
     )]
   return []

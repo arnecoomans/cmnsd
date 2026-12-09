@@ -2,7 +2,8 @@ from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
-from django.test import RequestFactory, TestCase
+from django.test import RequestFactory, TestCase, override_settings
+from django.urls import reverse
 from django.utils import translation
 
 from cmnsd.middleware.user_language import UserLanguageMiddleware
@@ -269,3 +270,52 @@ class RangeFilterTests(TestCase):
     _names, errors = self.names('date_joined__gte=morgen')
     self.assertEqual(errors, {'invalid_filters': ['date_joined__gte']})
     self.assertEqual(self.names('username=oct')[0], ['oct'])             # exact match on a filter field
+
+
+class RegistrationReasonTests(TestCase):
+  """CMNSD_REGISTRATION_REASON: why someone wants an account - asked when
+  accounts need approval (unless set otherwise), kept with the account,
+  in the notification mail; required means at least one character."""
+
+  def post(self, **extra):
+    data = {'email': 'anna@example.com', 'username': 'anna', 'password1': 'een-lang-wachtwoord-7', 'password2': 'een-lang-wachtwoord-7', **extra}
+    return self.client.post(reverse('register'), data)
+
+  @override_settings(CMNSD_REGISTRATION_REQUIRES_APPROVAL=True, REGISTRATION_NOTIFY_EMAIL='beheer@example.com')
+  def test_follows_approval(self):
+    from django.core import mail
+    from cmnsd.models import RegistrationRequest
+    self.assertIn('id_reason', self.client.get(reverse('register')).content.decode())
+    self.post(reason='   ')                                   # only spaces: empty
+    self.assertFalse(get_user_model().objects.filter(username='anna').exists())
+    self.post(reason='Dochter van Eric')
+    user = get_user_model().objects.get(username='anna')
+    self.assertFalse(user.is_active)
+    self.assertEqual(RegistrationRequest.objects.get(user=user).reason, 'Dochter van Eric')
+    self.assertIn('Dochter van Eric', mail.outbox[0].body)
+    user.delete()                                            # declined: the reason goes with it
+    self.assertFalse(RegistrationRequest.objects.exists())
+
+  @override_settings(CMNSD_REGISTRATION_REQUIRES_APPROVAL=False)
+  def test_not_asked_without_approval(self):
+    from cmnsd.models import RegistrationRequest
+    self.assertNotIn('id_reason', self.client.get(reverse('register')).content.decode())
+    self.post(reason='ignored')
+    self.assertTrue(get_user_model().objects.filter(username='anna').exists())
+    self.assertFalse(RegistrationRequest.objects.exists())
+
+  @override_settings(CMNSD_REGISTRATION_REQUIRES_APPROVAL=True, CMNSD_REGISTRATION_REASON='optional')
+  def test_optional(self):
+    from cmnsd.models import RegistrationRequest
+    self.post()
+    self.assertTrue(get_user_model().objects.filter(username='anna').exists())
+    self.assertFalse(RegistrationRequest.objects.exists())
+
+  def test_check(self):
+    from cmnsd.checks import check_registration_reason
+    with override_settings(CMNSD_REGISTRATION_REQUIRES_APPROVAL=False, CMNSD_REGISTRATION_REASON='required'):
+      self.assertEqual([w.id for w in check_registration_reason(None)], ['cmnsd.auth.W002'])
+    with override_settings(CMNSD_REGISTRATION_REQUIRES_APPROVAL=True, CMNSD_REGISTRATION_REASON='required'):
+      self.assertEqual(check_registration_reason(None), [])
+    with override_settings(CMNSD_REGISTRATION_REQUIRES_APPROVAL=False):
+      self.assertEqual(check_registration_reason(None), [])

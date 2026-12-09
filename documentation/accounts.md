@@ -1,6 +1,6 @@
 # Accounts
 
-Sign in and out, registration, profile and passwords - on Django's own `django.contrib.auth` and `auth.User`, mounted with one include. One model of its own: `LoginLink`, for login links (below, off unless turned on).
+Sign in and out, registration, profile and passwords - on Django's own `django.contrib.auth` and `auth.User`, mounted with one include. Two models of its own: `LoginLink`, for login links (below, off unless turned on), and `RegistrationRequest`, the reason given at registration.
 
 ## Setup
 
@@ -46,11 +46,11 @@ Sign-in and failed sign-ins are logged with the user name and IP address (`views
 
 ## Registration
 
-`RegistrationForm` asks for username, email, password and an optional name (`forms/registration.py`). After saving (`views/auth/register.py`):
+`RegistrationForm` asks for username, email, password and an optional name (`forms/registration.py`) - and, when accounts need approval, why they'd like one (below). After saving (`views/auth/register.py`):
 
 1. The account joins every group in `REGISTER_DEFAULT_GROUPS`.
 2. A `Preferences` row is created for it.
-3. `REGISTRATION_NOTIFY_EMAIL`, if set, gets a notice. A mail failure doesn't stop the registration.
+3. `REGISTRATION_NOTIFY_EMAIL`, if set, gets a notice - with the reason. A mail failure doesn't stop the registration.
 4. An active account is signed in. An inactive one sees "pending approval" and isn't.
 
 ## Approval
@@ -60,6 +60,16 @@ CMNSD_REGISTRATION_REQUIRES_APPROVAL = True
 ```
 
 New accounts start inactive. Django already refuses to sign in an inactive user, so nothing else is needed: staff approve an account by ticking **Active** on the user in the admin.
+
+### Why they'd like an account
+
+Whoever approves may not know who registered. So the form asks why (`CMNSD_REGISTRATION_REASON`, `cmnsd/registration.py`):
+
+- **Unset** - it follows approval: required when accounts need approval, not asked when they don't (nobody would read it).
+- `'required'` - at least one character; only spaces count as empty. `'optional'` - may be left empty. `False` - not asked.
+- The hint under the field: `CMNSD_REGISTRATION_REASON_HELP`, in the project's own words - `gettext_lazy` in its settings, so its own translations cover it.
+
+The reason is kept as a `RegistrationRequest` (one per account): in the notification mail, and read-only on the user in the admin - compose `RegistrationUserAdminMixin` (`cmnsd.admin`) into the project's `UserAdmin`, before Django's. It stays after approval and goes with the account when it's declined (deleted). Asking for a reason when accounts don't need approval is a warning (`cmnsd.auth.W002`).
 
 Approval is one yes-or-no gate. What an approved account may do is decided by its groups and permissions - see [Edit mode](edit-mode.md) for how `change_*` permissions open editing.
 

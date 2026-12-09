@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: cmnsd\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-13 12:45+0100\n"
+"POT-Creation-Date: 2026-12-09 20:45+0100\n"
 "PO-Revision-Date: 2026-10-31 12:00+0100\n"
 "Last-Translator: Arne Coomans\n"
 "Language-Team: Dutch\n"
@@ -72,6 +72,10 @@ msgstr "Vertaalaliassen opnieuw ophalen"
 msgid "Refreshed translation aliases for %(count)d object(s)."
 msgstr "Vertaalaliassen vernieuwd voor %(count)d object(en)."
 
+#: admin/registration.py:22
+msgid "registration"
+msgstr "registratie"
+
 #: forms/profile.py:7
 msgid "Email address"
 msgstr "E-mailadres"
@@ -84,17 +88,21 @@ msgstr "Voornaam"
 msgid "Last name"
 msgstr "Achternaam"
 
-#: forms/registration.py:9 views/auth/login_link.py:74
+#: forms/registration.py:11 views/auth/login_link.py:74
 msgid "email address"
 msgstr "e-mailadres"
 
-#: forms/registration.py:10
+#: forms/registration.py:12
 msgid "first name"
 msgstr "voornaam"
 
-#: forms/registration.py:11
+#: forms/registration.py:13
 msgid "last name"
 msgstr "achternaam"
+
+#: forms/registration.py:32
+msgid "why would you like an account?"
+msgstr "waarom wil je een account?"
 
 #: login_links.py:126
 msgid "You may not send login links."
@@ -231,8 +239,8 @@ msgid ""
 "You mentioned “%(name)s” (%(reach)s): not everyone who reads this sees that "
 "link - only the words."
 msgstr ""
-"Je noemde “%(name)s” (%(reach)s): niet iedereen die dit leest ziet die link -"
-" alleen de woorden."
+"Je noemde “%(name)s” (%(reach)s): niet iedereen die dit leest ziet die link "
+"- alleen de woorden."
 
 #: models/Page.py:27
 msgid "Identifier in URL - the same for each translation"
@@ -257,6 +265,18 @@ msgstr "Pagina"
 #: models/Page.py:37
 msgid "Pages"
 msgstr "Pagina's"
+
+#: models/RegistrationRequest.py:15
+msgid "reason"
+msgstr "reden"
+
+#: models/RegistrationRequest.py:19
+msgid "registration request"
+msgstr "registratieverzoek"
+
+#: models/RegistrationRequest.py:20
+msgid "registration requests"
+msgstr "registratieverzoeken"
 
 #: models/mixins/EditableRelationsMixin.py:50
 #: models/mixins/EditableRelationsMixin.py:55
@@ -466,6 +486,10 @@ msgstr "Familie"
 msgid "Private"
 msgstr "Privé"
 
+#: registration.py:33
+msgid "For example: who you are, and how you know us."
+msgstr "Bijvoorbeeld: wie je bent, en hoe je ons kent."
+
 #: templates/403_csrf.html:10 templates/403_csrf.html:12
 msgid "this page was open too long"
 msgstr "deze pagina stond te lang open"
@@ -473,12 +497,12 @@ msgstr "deze pagina stond te lang open"
 #: templates/403_csrf.html:13
 msgid ""
 "A form only works for a while, and not after signing in or out somewhere "
-"else. Go back, reload the page and try again - what you typed may need to be "
-"entered again."
+"else. Go back, reload the page and try again - what you typed may need to be"
+" entered again."
 msgstr ""
-"Een formulier werkt maar een tijdje, en niet meer na in- of uitloggen in een "
-"ander venster. Ga terug, laad de pagina opnieuw en probeer het nog eens - wat"
-" je had ingevuld moet je misschien opnieuw invullen."
+"Een formulier werkt maar een tijdje, en niet meer na in- of uitloggen in een"
+" ander venster. Ga terug, laad de pagina opnieuw en probeer het nog eens - "
+"wat je had ingevuld moet je misschien opnieuw invullen."
 
 #: templates/403_csrf.html:15 templates/errorpages/private.html:11
 msgid "go back"
@@ -495,7 +519,7 @@ msgstr "naar de startpagina"
 #: templates/auth/login_link.html:18 templates/auth/login_link.html:27
 #: templates/auth/mail/login_link.html:5
 #: templates/auth/password_reset_complete.html:33
-#: templates/auth/register.html:171 templates/errorpages/403.html:11
+#: templates/auth/register.html:183 templates/errorpages/403.html:11
 msgid "sign in"
 msgstr "inloggen"
 
@@ -566,7 +590,8 @@ msgstr "mail me een nieuwe inloglink"
 msgid "sign in with a password"
 msgstr "inloggen met een wachtwoord"
 
-#: templates/auth/login_link_copy.html:9 templates/auth/login_link_copy.html:22
+#: templates/auth/login_link_copy.html:9
+#: templates/auth/login_link_copy.html:22
 msgid "copy login link"
 msgstr "inloglink kopiëren"
 
@@ -590,8 +615,8 @@ msgstr "delen"
 #: templates/auth/login_link_copy.html:29
 #, python-format
 msgid ""
-"Shown only now - copy it before you leave this page. Whoever has it signs in "
-"as %(name)s: send it to them alone. It replaces their open login link; not "
+"Shown only now - copy it before you leave this page. Whoever has it signs in"
+" as %(name)s: send it to them alone. It replaces their open login link; not "
 "needed after all? Revoke it on Accounts."
 msgstr ""
 "Alleen nu te zien - kopieer hem voor je deze pagina verlaat. Wie hem heeft, "
@@ -608,13 +633,13 @@ msgid ""
 "If %(email)s belongs to an account, a login link is on its way. It works "
 "once, for a short while."
 msgstr ""
-"Als %(email)s bij een account hoort, is er een inloglink onderweg. Die werkt "
-"één keer, voor korte tijd."
+"Als %(email)s bij een account hoort, is er een inloglink onderweg. Die werkt"
+" één keer, voor korte tijd."
 
 #: templates/auth/login_link_request.html:19
 msgid ""
-"Nothing after a few minutes? Check your spam folder, or ask one of the people"
-" who run this site."
+"Nothing after a few minutes? Check your spam folder, or ask one of the "
+"people who run this site."
 msgstr ""
 "Na een paar minuten nog niets? Kijk in je spammap, of vraag het een van de "
 "beheerders van deze site."
@@ -675,11 +700,11 @@ msgstr "Hij werkt één keer, tot %(when)s."
 
 #: templates/auth/mail/login_link.html:6 templates/auth/mail/login_link.txt:9
 msgid ""
-"Didn't ask for it? Then you can ignore this mail - nobody can sign in without"
-" it."
+"Didn't ask for it? Then you can ignore this mail - nobody can sign in "
+"without it."
 msgstr ""
-"Niet aangevraagd? Dan kun je deze mail negeren - zonder deze link kan niemand"
-" inloggen."
+"Niet aangevraagd? Dan kun je deze mail negeren - zonder deze link kan "
+"niemand inloggen."
 
 #: templates/auth/mail/login_link.html:7 templates/auth/mail/login_link.txt:10
 #, python-format
@@ -729,7 +754,8 @@ msgid "password reset complete"
 msgstr "wachtwoord opnieuw ingesteld"
 
 #: templates/auth/password_reset_complete.html:32
-msgid "your password has been set. You can now sign in with your new password."
+msgid ""
+"your password has been set. You can now sign in with your new password."
 msgstr ""
 "je wachtwoord is ingesteld. Je kunt nu inloggen met je nieuwe wachtwoord."
 
@@ -823,16 +849,16 @@ msgstr "tot %(when)s"
 msgid "revoke"
 msgstr "intrekken"
 
-#: templates/auth/register.html:4 templates/auth/register.html:115
-#: templates/auth/register.html:167
+#: templates/auth/register.html:4 templates/auth/register.html:118
+#: templates/auth/register.html:179
 msgid "create account"
 msgstr "account aanmaken"
 
-#: templates/auth/register.html:150
+#: templates/auth/register.html:153
 msgid "auto-generated from your name — you can change it"
 msgstr "automatisch gemaakt uit je naam — je kunt het wijzigen"
 
-#: templates/auth/register.html:171
+#: templates/auth/register.html:183
 msgid "already have an account"
 msgstr "heb je al een account"
 
@@ -910,11 +936,11 @@ msgstr "er ging iets mis"
 
 #: templates/errorpages/500.html:12
 msgid ""
-"The error has been logged. Try again in a moment - if it keeps happening, let"
-" the archive's staff know what you were doing."
+"The error has been logged. Try again in a moment - if it keeps happening, "
+"let the archive's staff know what you were doing."
 msgstr ""
-"De fout is vastgelegd. Probeer het zo nog eens - blijft het gebeuren, laat de"
-" beheerders van het archief dan weten wat je aan het doen was."
+"De fout is vastgelegd. Probeer het zo nog eens - blijft het gebeuren, laat "
+"de beheerders van het archief dan weten wat je aan het doen was."
 
 #: templates/errorpages/base_error.html:7
 msgid "error"
@@ -965,8 +991,8 @@ msgstr "Je mag dit niet wijzigen."
 
 #: views/api/object_children.py:168 views/api/object_form.py:155
 msgid ""
-"This was changed by someone else since you opened it - reload the page to see"
-" the new version."
+"This was changed by someone else since you opened it - reload the page to "
+"see the new version."
 msgstr ""
 "Iemand anders heeft dit gewijzigd sinds je het opende - laad de pagina "
 "opnieuw om de nieuwe versie te zien."
@@ -1028,7 +1054,8 @@ msgstr "pagina om op uit te komen"
 #: views/auth/login_link.py:108
 msgid "Optional - an address on this site, e.g. a photo you want them to see."
 msgstr ""
-"Optioneel - een adres op deze site, bijvoorbeeld een foto die ze moeten zien."
+"Optioneel - een adres op deze site, bijvoorbeeld een foto die ze moeten "
+"zien."
 
 #: views/auth/login_link.py:143
 #, python-format
@@ -1057,13 +1084,13 @@ msgstr "Je bent uitgelogd."
 msgid "Profile updated."
 msgstr "Profiel bijgewerkt."
 
-#: views/auth/register.py:60
+#: views/auth/register.py:64
 msgid ""
-"Thanks for registering - your account is pending approval before you can sign"
-" in."
+"Thanks for registering - your account is pending approval before you can "
+"sign in."
 msgstr ""
-"Bedankt voor je aanmelding - je account moet eerst worden goedgekeurd voordat"
-" je kunt inloggen."
+"Bedankt voor je aanmelding - je account moet eerst worden goedgekeurd "
+"voordat je kunt inloggen."
 
 #: views/ui.py:63
 msgid "Edit mode is on."

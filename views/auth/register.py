@@ -10,7 +10,7 @@ from django.utils.translation import gettext as _
 from cmnsd.forms import RegistrationForm
 
 
-def _on_registration(user):
+def _on_registration(user, reason=''):
   # Assign default groups (read + contribute; stack to allow downgrade by removing community-member)
   for group_name in getattr(settings, 'REGISTER_DEFAULT_GROUPS', []):
     try:
@@ -31,7 +31,8 @@ def _on_registration(user):
     try:
       send_mail(
         subject=f'[{site_name}] New registration: {user.username}',
-        message=f'User {user.username} ({user.email}) has registered to {site_name}.',
+        message=f'User {user.username} ({user.email}) has registered to {site_name}.'
+                + (f'\n\nWhy they would like an account:\n{reason}' if reason else ''),
         from_email=settings.DEFAULT_FROM_EMAIL,
         recipient_list=[notify_email],
         fail_silently=True,
@@ -53,9 +54,12 @@ def register(request):
       # so this needs no other enforcement to take effect.
       user.is_active = not getattr(settings, 'CMNSD_REGISTRATION_REQUIRES_APPROVAL', False)
       user.save()
-      _on_registration(user)
+      form.save_reason(user)
+      _on_registration(user, form.cleaned_data.get('reason', ''))
       if user.is_active:
-        login(request, user)
+        # The backend named, as login links do: with several configured
+        # (cmnsd's ThrottleBackend first), login() can't pick one itself.
+        login(request, user, backend='django.contrib.auth.backends.ModelBackend')
         return redirect(request.POST.get('next') or '/')
       messages.info(request, _('Thanks for registering - your account is pending approval before you can sign in.'))
       return redirect('login')
