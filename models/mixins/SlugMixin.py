@@ -12,9 +12,10 @@ class SlugMixin(models.Model):
 
   slug_follows_source (class attribute):
     False (default) - the slug is set once, when empty, and never changes
-            afterwards: right for anything whose URL uses the slug (Person).
+            afterwards: right for anything found by its slug in a URL.
     True  - regenerated whenever the source no longer matches: right for a
             slug that only names something internal (Content's filename),
+            or is only read in a URL that something else finds (a token),
             where a stale slug is worse than a changed one.
   """
   slug_follows_source = False
