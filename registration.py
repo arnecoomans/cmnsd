@@ -10,8 +10,12 @@ CMNSD_REGISTRATION_REASON_HELP - the hint under the field; a project's
   own wording (gettext_lazy in its settings, to translate it there).
 """
 
+import logging
+
 from django.conf import settings
 from django.utils.translation import gettext_lazy as _
+
+logger = logging.getLogger(__name__)
 
 REQUIRED, OPTIONAL = 'required', 'optional'
 REASON_MAX_LENGTH = 1000
@@ -50,7 +54,8 @@ def send_approved(request, user):
   """Tell someone their account is approved: they may sign in now - with a
   link to the sign-in page and their username. Call it where accounts are
   approved (approving in the admin, by ticking Active, sends nothing).
-  Raises what the mail backend raises - the caller says so to staff."""
+  Raises what the mail backend raises - logged here, the caller says so
+  to staff."""
   from django.core.mail import EmailMultiAlternatives
   from django.template.loader import render_to_string
   from django.urls import reverse
@@ -63,4 +68,10 @@ def send_approved(request, user):
     subject = ' '.join(render_to_string('auth/mail/approved_subject.txt', context).split())
     mail = EmailMultiAlternatives(subject, render_to_string('auth/mail/approved.txt', context), settings.DEFAULT_FROM_EMAIL, [user.email])
     mail.attach_alternative(render_to_string('auth/mail/approved.html', context), 'text/html')
-  mail.send()
+  try:
+    mail.send()
+  except Exception:
+    # Staff see a message; the log says why.
+    logger.exception("The approval mail to %s (%s) didn't go out.", user.username, user.email)
+    raise
+  logger.info("Approval mail sent to %s.", user.username)

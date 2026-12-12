@@ -50,7 +50,7 @@ Sign-in and failed sign-ins are logged with the user name and IP address (`views
 
 1. The account joins every group in `REGISTER_DEFAULT_GROUPS`.
 2. A `Preferences` row is created for it.
-3. `REGISTRATION_NOTIFY_EMAIL`, if set, gets a notice - with the reason. A mail failure doesn't stop the registration.
+3. `REGISTRATION_NOTIFY_EMAIL`, if set, gets a notice - with the reason. A mail failure doesn't stop the registration, but is logged (`cmnsd.views.auth.register`, ERROR); without the setting, an INFO line says nobody was mailed. Accounts that need approval with nobody to notify: a warning (`cmnsd.auth.W003`).
 4. An active account is signed in. An inactive one sees "pending approval" and isn't.
 
 ## Approval
@@ -62,7 +62,7 @@ CMNSD_REGISTRATION_REQUIRES_APPROVAL = True
 New accounts start inactive. Django already refuses to sign in an inactive user, so nothing else is needed: staff approve an account by ticking **Active** on the user in the admin.
 
 - **After registering** they read that they'll get an email when they can sign in. Signing in before that, with the right password, says the account is waiting for approval (`views/auth/login.py`) - a wrong password gets the usual answer. *Waiting*: inactive and never signed in (`registration.is_waiting`); someone switched off later isn't.
-- **The email:** `registration.send_approved(request, user)` tells them they can sign in - the sign-in page, their username, how to set a new password - in their chosen language, else `LANGUAGE_CODE`. Call it where the project approves accounts; ticking **Active** in the admin sends nothing.
+- **The email:** `registration.send_approved(request, user)` tells them they can sign in - the sign-in page, their username, how to set a new password - in their chosen language, else `LANGUAGE_CODE`. Call it where the project approves accounts; ticking **Active** in the admin sends nothing. A failure is logged (`cmnsd.registration`, with the reason) and raised, for the caller to tell staff; a sent mail logs an INFO line.
 
 ### Why they'd like an account
 

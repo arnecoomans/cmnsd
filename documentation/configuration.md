@@ -34,7 +34,7 @@ Every setting cmnsd reads. All are optional: cmnsd reads them with `getattr(sett
 | `CMNSD_LOGIN_ATTEMPTS_PER_ACCOUNT`, `CMNSD_LOGIN_ATTEMPTS_PER_IP` | `5`, `20` | Failed sign-ins before a username, or an address, is refused for a while (accounts.md); `0` turns one off |
 | `CMNSD_LOGIN_ATTEMPTS_WINDOW` | 15 minutes | How long failures count, in seconds |
 | `CMNSD_PROXY_COUNT` | `0` | Proxies in front of Django (nginx: 1): the visitor's address is then read from `X-Forwarded-For` - for sign-in limits and the log |
-| `REGISTRATION_NOTIFY_EMAIL` | `None` | Address told about each new registration - with the reason given, if any |
+| `REGISTRATION_NOTIFY_EMAIL` | `None` | Address told about each new registration - with the reason given, if any. Unset while accounts need approval: warning `cmnsd.auth.W003` |
 | `DEFAULT_FROM_EMAIL` | Django's | Sender of that notice |
 
 ## Templates and output

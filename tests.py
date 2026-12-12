@@ -321,6 +321,49 @@ class RegistrationReasonTests(TestCase):
       self.assertEqual(check_registration_reason(None), [])
 
 
+
+class RegistrationMailTests(TestCase):
+  """The mails around registering - a failure doesn't stop anything, but
+  is logged (it went unnoticed before), and nobody to notify is a warning."""
+
+  data = {'email': 'anna@example.com', 'username': 'anna', 'password1': 'een-lang-wachtwoord-7', 'password2': 'een-lang-wachtwoord-7'}
+
+  @override_settings(CMNSD_REGISTRATION_REQUIRES_APPROVAL=True, CMNSD_REGISTRATION_REASON=False, REGISTRATION_NOTIFY_EMAIL='beheer@example.com')
+  def test_a_failing_notification_is_logged(self):
+    from unittest import mock
+    with mock.patch('cmnsd.views.auth.register.send_mail', side_effect=OSError('connection refused')), \
+         self.assertLogs('cmnsd.views.auth.register', 'ERROR') as logged:
+      self.client.post(reverse('register'), self.data)
+    self.assertTrue(get_user_model().objects.filter(username='anna').exists())   # registered all the same
+    self.assertIn('beheer@example.com', logged.output[0])
+
+  @override_settings(CMNSD_REGISTRATION_REQUIRES_APPROVAL=True, CMNSD_REGISTRATION_REASON=False, REGISTRATION_NOTIFY_EMAIL=None)
+  def test_nobody_to_notify_is_logged(self):
+    with self.assertLogs('cmnsd.views.auth.register', 'INFO') as logged:
+      self.client.post(reverse('register'), self.data)
+    self.assertIn('no REGISTRATION_NOTIFY_EMAIL', logged.output[0])
+
+  def test_a_failing_approval_mail_is_logged_and_raised(self):
+    from unittest import mock
+    from django.test import RequestFactory
+    from cmnsd import registration
+    user = get_user_model().objects.create_user('anna', email='anna@example.com')
+    with mock.patch('django.core.mail.EmailMultiAlternatives.send', side_effect=OSError('connection refused')), \
+         self.assertLogs('cmnsd.registration', 'ERROR') as logged:
+      with self.assertRaises(OSError):
+        registration.send_approved(RequestFactory().get('/'), user)
+    self.assertIn('anna@example.com', logged.output[0])
+
+  def test_check(self):
+    from cmnsd.checks import check_registration_notify
+    with override_settings(CMNSD_REGISTRATION_REQUIRES_APPROVAL=True, REGISTRATION_NOTIFY_EMAIL=None):
+      self.assertEqual([w.id for w in check_registration_notify(None)], ['cmnsd.auth.W003'])
+    with override_settings(CMNSD_REGISTRATION_REQUIRES_APPROVAL=True, REGISTRATION_NOTIFY_EMAIL='beheer@example.com'):
+      self.assertEqual(check_registration_notify(None), [])
+    with override_settings(CMNSD_REGISTRATION_REQUIRES_APPROVAL=False, REGISTRATION_NOTIFY_EMAIL=None):
+      self.assertEqual(check_registration_notify(None), [])
+
+
 class WaitingForApprovalTests(TestCase):
   """Signing in while the account waits for approval: with the right
   password it says so; with a wrong one the usual answer."""

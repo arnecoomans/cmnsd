@@ -1,3 +1,5 @@
+import logging
+
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
@@ -8,6 +10,8 @@ from django.apps import apps
 from django.utils.translation import gettext as _
 
 from cmnsd.forms import RegistrationForm
+
+logger = logging.getLogger(__name__)
 
 
 def _on_registration(user, reason=''):
@@ -24,7 +28,9 @@ def _on_registration(user, reason=''):
       model.objects.get_or_create(user=user)
       break
 
-  # Notify admin (optional)
+  # Notify admin (optional - REGISTRATION_NOTIFY_EMAIL; with approval on and
+  # none set, a warning: cmnsd.auth.W003). A failing mail doesn't stop the
+  # registration, but is logged - it went unnoticed before.
   notify_email = getattr(settings, 'REGISTRATION_NOTIFY_EMAIL', None)
   if notify_email:
     site_name = getattr(settings, 'SITE_NAME', 'cmnsd')
@@ -35,10 +41,11 @@ def _on_registration(user, reason=''):
                 + (f'\n\nWhy they would like an account:\n{reason}' if reason else ''),
         from_email=settings.DEFAULT_FROM_EMAIL,
         recipient_list=[notify_email],
-        fail_silently=True,
       )
     except Exception:
-      pass
+      logger.exception("The mail about new registration %s to %s didn't go out.", user.username, notify_email)
+  else:
+    logger.info("New registration %s - no REGISTRATION_NOTIFY_EMAIL, so nobody is mailed.", user.username)
 
 
 def register(request):

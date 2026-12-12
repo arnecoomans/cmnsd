@@ -33,3 +33,16 @@ def check_registration_reason(app_configs, **kwargs):
       id='cmnsd.auth.W002',
     )]
   return []
+
+
+@register()
+def check_registration_notify(app_configs, **kwargs):
+  """Accounts wait for approval, but nobody hears of a new one: someone
+  registers and waits, and nobody knows to look."""
+  if registration.requires_approval() and not getattr(settings, 'REGISTRATION_NOTIFY_EMAIL', None):
+    return [Warning(
+      "Accounts need approval, but nobody is mailed about a new registration.",
+      hint="Set REGISTRATION_NOTIFY_EMAIL to who approves accounts.",
+      id='cmnsd.auth.W003',
+    )]
+  return []
