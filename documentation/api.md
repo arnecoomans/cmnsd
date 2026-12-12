@@ -53,6 +53,7 @@ Only what's declared narrows a list (`api/filtering.py`):
 - `?<field>=value` - an exact match, only on stored fields exposed with `@api_field` or named in `filter_fields`.
 - `?<field>__gte=value` (also `__gt`, `__lt`, `__lte`) - a range on such a field when it's a date, timestamp, time or number. A timestamp's bare date is its midnight in the site's time zone, so "added in October" is `?date_created__gte=2026-10-01&date_created__lt=2026-11-01`. No other lookups, no relations.
 - A model may add its own search with a classmethod `api_search_q(term, request)` returning a `Q` - and must only search what the viewer may see.
+- A model may add its own filters with a classmethod `api_filter_q(name, value, request)`: a `Q` for a parameter it knows (`?family_name=Bake` - last name or married name, no single field), an empty `Q()` when the value is empty (no filter), `None` for one it doesn't know (reported under `unknown_filters`).
 - `format=picker` - compact rows for a picker, best match first. Nothing revoked or deleted (StatusMixin): staff may see it, but a picker chooses something to link or mention. Drafts are offered.
 
 Anything else is ignored and reported in `errors`. An open filter on any field would let a caller ask yes-or-no questions about rows they can't see.
@@ -87,6 +88,7 @@ The object is in the context under its model name (`storyline`), with `request`.
 |---|---|
 | `api_display(request)` | The name as this viewer may see it - lists, pickers, messages |
 | `api_search_q(term, request)` | Extra search conditions |
+| `api_filter_q(name, value, request)` | Its own filter parameters |
 | `api_edit_forms = {block: form}` | Edit-mode blocks |
 | `api_editable_children = {relation: {...}}` | Child records edited in place |
 | `api_editable_relations = {relation: {...}}` | Many-to-many links (`EditableRelationsMixin`) |

@@ -101,6 +101,11 @@ def filter_queryset(model_cls, entry, queryset, params, request=None):
     time or number field - "added in October" is date_created__gte=
     2026-10-01&date_created__lt=2026-11-01. A timestamp's bare date is its
     midnight in the site's time zone.
+  - ?<name>=value the model filters on itself: its api_filter_q(name,
+    value, request) returns a Q for a parameter it knows - one that's no
+    single field (a person's family name: last name or married name) -
+    an empty Q() for an empty value (no filter), None for a parameter it
+    doesn't know (reported as unknown).
 
   Returns (queryset, query, errors). Unknown or invalid parameters are
   ignored and reported, not fatal - same partial-success stance as the
@@ -130,10 +135,17 @@ def filter_queryset(model_cls, entry, queryset, params, request=None):
       errors['search'] = f"'{entry['name']}' is not searchable."
 
   allowed = filterable_fields(model_cls, entry)
+  own_filter = getattr(model_cls, 'api_filter_q', None)
   unknown, invalid = [], []
   for key in params:
     if key in _RESERVED_PARAMS or key == q_char:
       continue
+    if own_filter and key not in allowed:
+      own_q = own_filter(key, (params.get(key) or '').strip(), request)
+      if own_q is not None:
+        if own_q:   # Q(): known, but empty - no filter
+          queryset = queryset.filter(own_q).distinct()
+        continue
     name, _sep, lookup = key.partition('__')
     field = allowed.get(name)
     if field is None or (lookup and (lookup not in RANGE_LOOKUPS or not isinstance(field, RANGE_FIELDS))):

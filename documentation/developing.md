@@ -6,7 +6,7 @@ For changes to cmnsd itself. cmnsd has no project of its own: it's developed ins
 
 - **cmnsd never imports a project.** No project models, no project settings beyond what it reads with `getattr(settings, ..., default)`.
 - **Something moves into cmnsd once a second use shows what's generic about it** - a mixin, an endpoint, a cmnsd.js module. Until then it stays in the project.
-- **Projects hook into cmnsd, not the other way round:** a model defines `api_search_q`, `api_edit_forms` or `can_edit`; a template sets a data attribute cmnsd.js reads.
+- **Projects hook into cmnsd, not the other way round:** a model defines `api_search_q`, `api_filter_q`, `api_edit_forms` or `can_edit`; a template sets a data attribute cmnsd.js reads.
 - **Examples in code and documentation are generic.** A project is named only to say where an idea came from.
 
 ## Working in the submodule
