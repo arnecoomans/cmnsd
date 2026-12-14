@@ -386,3 +386,39 @@ class WaitingForApprovalTests(TestCase):
     data = {'email': 'anna@example.com', 'username': 'anna', 'password1': 'een-lang-wachtwoord-7', 'password2': 'een-lang-wachtwoord-7'}
     page = self.client.post(reverse('register'), data, follow=True).content.decode()
     self.assertIn("get an email when you can", page.replace('&#x27;', "'"))
+
+
+class LogEntryAdminTests(TestCase):
+  """The change log as one list in the admin (cmnsd/admin/log.py): every
+  entry, readable - and nothing to add, change or delete."""
+
+  def setUp(self):
+    from django.contrib.admin.models import CHANGE, DELETION, LogEntry
+    self.admin = get_user_model().objects.create_superuser('beheer', 'beheer@example.com', 'een-lang-wachtwoord-7')
+    self.other = get_user_model().objects.create_user('anna', 'anna@example.com', 'een-lang-wachtwoord-7')
+    self.admin.save()   # Django 6: save before force_login
+    self.client.force_login(self.admin)
+    self.changed = LogEntry.objects.log_actions(self.other.pk, [self.other], CHANGE, change_message="Changed biography (on the page)", single_object=True)
+    self.gone = LogEntry.objects.log_actions(self.admin.pk, [self.admin], DELETION, change_message="", single_object=True)
+
+  def test_the_list_shows_every_entry(self):
+    page = self.client.get(reverse('admin:admin_logentry_changelist')).content.decode()
+    self.assertIn("Changed biography (on the page)", page)
+    self.assertIn(reverse('admin:auth_user_change', args=[self.other.pk]), page)   # linked to the object
+
+  def test_filtered_by_user(self):
+    page = self.client.get(reverse('admin:admin_logentry_changelist'), {'user__id__exact': self.admin.pk}).content.decode()
+    self.assertNotIn("Changed biography", page)
+
+  def test_read_only(self):
+    from django.contrib.admin.models import LogEntry
+    self.assertEqual(self.client.get(reverse('admin:admin_logentry_add')).status_code, 403)
+    self.assertEqual(self.client.get(reverse('admin:admin_logentry_change', args=[self.changed.pk])).status_code, 200)   # a view, no form
+    self.client.post(reverse('admin:admin_logentry_delete', args=[self.changed.pk]), {'post': 'yes'})
+    self.assertTrue(LogEntry.objects.filter(pk=self.changed.pk).exists())
+
+  def test_not_for_staff_without_the_permission(self):
+    staff = get_user_model().objects.create_user('staf', 'staf@example.com', 'een-lang-wachtwoord-7', is_staff=True)
+    staff.save()
+    self.client.force_login(staff)
+    self.assertEqual(self.client.get(reverse('admin:admin_logentry_changelist')).status_code, 403)
