@@ -1,0 +1,1 @@
+{% load i18n %}{% autoescape off %}[{{ site_name }}] {% blocktranslate with username=user.username %}New registration: {{ username }}{% endblocktranslate %}{% endautoescape %}

@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% comment %}
+  The mails the site sends (cmnsd.views.auth.mails, cmnsd/mails.py) - for
+  staff: the list, and the chosen one with example data as it arrives:
+  who gets it and when, from, subject, the plain text and the html (an
+  iframe, so its own styles stay inside). A project restyles it by
+  overriding this template. Context: mails, mail, subject, text, html,
+  languages, language, from_email.
+{% endcomment %}
+
+{% block title %}{% translate "mails"|capfirst %}{% endblock %}
+{% block template_css %}{% include 'auth/_card_style.html' %}
+<style>
+  .mail-previews { max-width: 1100px; margin: 0 auto; padding: 32px 24px; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; align-items: start; }
+  .mail-previews__list { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+  .mail-previews__list a { display: block; padding: 6px 10px; border-radius: 8px; color: #374151; text-decoration: none; }
+  .mail-previews__list a:hover { background: #f3f4f6; }
+  .mail-previews__list a[aria-current] { background: #f3f4f6; font-weight: 600; color: #111827; }
+  .mail-previews__card { max-width: none; }
+  .mail-previews__meta { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0 0 16px; font-size: 13px; color: #374151; }
+  .mail-previews__meta dt { color: #6b7280; }
+  .mail-previews__meta dd { margin: 0; }
+  .mail-previews__languages { display: flex; gap: 6px; margin-bottom: 16px; font-size: 13px; }
+  .mail-previews__languages a { padding: 3px 10px; border-radius: 999px; color: #6b7280; text-decoration: none; }
+  .mail-previews__languages a[aria-current] { background: #f3f4f6; color: #111827; font-weight: 600; }
+  .mail-previews h2 { font-size: 13px; font-weight: 600; color: #6b7280; margin: 20px 0 8px; }
+  .mail-previews__text { white-space: pre-wrap; font-size: 13px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px; margin: 0; overflow-x: auto; }
+  .mail-previews__html { width: 100%; height: 420px; border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; }
+  @media (max-width: 720px) { .mail-previews { grid-template-columns: minmax(0, 1fr); } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="mail-previews">
+  <nav aria-label="{% translate 'mails'|capfirst %}">
+    <ul class="mail-previews__list">
+      {% for item in mails %}
+        <li><a href="{% url 'mail_preview' item.key %}{% if request.GET.lang %}?lang={{ language }}{% endif %}"{% if item.key == mail.key %} aria-current="page"{% endif %}>{{ item.name|capfirst }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+
+  <div class="auth-card mail-previews__card">
+    <h1 class="auth-card__title">{{ mail.name|capfirst }}</h1>
+    <div class="auth-card__sub">{% translate "With example data - nothing is sent." %}</div>
+
+    {% if languages|length > 1 %}
+      <nav class="mail-previews__languages" aria-label="{% translate 'language'|capfirst %}">
+        {% for code, name in languages %}
+          <a href="?lang={{ code }}"{% if code == language %} aria-current="true"{% endif %}>{% translate name %}</a>
+        {% endfor %}
+      </nav>
+    {% endif %}
+
+    <dl class="mail-previews__meta">
+      <dt>{% translate "when" %}</dt><dd>{{ mail.when }}</dd>
+      <dt>{% translate "to" %}</dt><dd>{{ mail.recipient }}</dd>
+      <dt>{% translate "from" %}</dt><dd>{{ from_email }}</dd>
+      <dt>{% translate "subject" %}</dt><dd><strong>{{ subject }}</strong></dd>
+    </dl>
+
+    {% if html %}
+      <h2>{% translate "as it arrives" %}</h2>
+      <iframe class="mail-previews__html" src="{% url 'mail_preview_html' mail.key %}?lang={{ language }}" sandbox title="{{ subject }}"></iframe>
+    {% endif %}
+    <h2>{% translate "plain text" %}</h2>
+    <pre class="mail-previews__text">{{ text }}</pre>
+  </div>
+</div>
+{% endblock %}

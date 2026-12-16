@@ -1,0 +1,7 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with username=user.username email=user.email site=site_name %}{{ username }} ({{ email }}) has registered to {{ site }}.{% endblocktranslate %}
+{% if reason %}
+{% translate "Why they would like an account:" %}
+{{ reason }}
+{% endif %}{% if url %}
+{{ url }}{% endif %}
+{% endautoescape %}

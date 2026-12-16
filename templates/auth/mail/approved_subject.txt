@@ -1,1 +1,1 @@
-{% load i18n %}{% blocktranslate with site=site_name %}Your account for {{ site }} is approved{% endblocktranslate %}
+{% load i18n %}{% autoescape off %}{% blocktranslate with site=site_name %}Your account for {{ site }} is approved{% endblocktranslate %}{% endautoescape %}

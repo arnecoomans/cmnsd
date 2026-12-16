@@ -1,1 +1,1 @@
-{% load i18n %}{% if sender %}{% blocktranslate with site=site_name %}Your invitation to {{ site }}{% endblocktranslate %}{% else %}{% blocktranslate with site=site_name %}Your login link for {{ site }}{% endblocktranslate %}{% endif %}
+{% load i18n %}{% autoescape off %}{% if sender %}{% blocktranslate with site=site_name %}Your invitation to {{ site }}{% endblocktranslate %}{% else %}{% blocktranslate with site=site_name %}Your login link for {{ site }}{% endblocktranslate %}{% endif %}{% endautoescape %}

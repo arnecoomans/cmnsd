@@ -1,0 +1,19 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with site=site_name %}Someone tried to register for {{ site }} with this email address. It already has an account, so no new one was made.{% endblocktranslate %}
+
+{% blocktranslate with username=user.username %}Your username: {{ username }}{% endblocktranslate %}
+{% if state == 'waiting' %}
+{% translate "Your account is still waiting for approval - you'll get an email when you can sign in." %}
+{% elif state == 'switched_off' %}
+{% translate "This account is switched off. To use it again, contact the site's administrators." %}
+{% else %}
+{% translate "Sign in:" %}
+{{ url }}
+{% if link_url %}
+{% translate "Without a password - a link to sign in, by email:" %}
+{{ link_url }}
+{% endif %}
+{% translate "Forgot your password? Set a new one:" %}
+{{ reset_url }}
+{% endif %}
+{% translate "Wasn't this you? Then you can ignore this email - nothing has changed." %}
+{% endautoescape %}

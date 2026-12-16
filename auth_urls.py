@@ -5,6 +5,7 @@ from django.urls import path
 from cmnsd.views.auth.login import RedirectAuthenticatedLoginView
 from cmnsd.views.auth.login_link import copy_login_link, login_link, request_login_link, revoke_login_link, send_login_link
 from cmnsd.views.auth.logout import MessageLogoutView
+from cmnsd.views.auth.mails import mail_previews
 from cmnsd.views.auth.register import register
 from cmnsd.views.auth.profile import profile
 
@@ -20,6 +21,10 @@ urlpatterns = [
   path('logout/', MessageLogoutView.as_view(), name='logout'),
   path('register/', register, name='register'),
   path('profile/', profile, name='profile'),
+  # The mails the site sends, previewed with example data - staff (cmnsd/mails.py).
+  path('mails/', mail_previews, name='mail_previews'),
+  path('mails/<str:key>/', mail_previews, name='mail_preview'),
+  path('mails/<str:key>/html/', mail_previews, {'part': 'html'}, name='mail_preview_html'),
   # Password change (logged-in users)
   path('password/', auth_views.PasswordChangeView.as_view(template_name='auth/password_change_form.html'), name='password_change'),
   path('password/done/', auth_views.PasswordChangeDoneView.as_view(template_name='auth/password_change_done.html'), name='password_change_done'),

@@ -1,0 +1,17 @@
+{% load i18n %}<!doctype html>
+<html><body style="font-family: -apple-system, Segoe UI, Helvetica, Arial, sans-serif; color: #111827; line-height: 1.5; max-width: 520px; margin: 0 auto; padding: 24px;">
+  <p>{% blocktranslate with site=site_name %}Someone tried to register for {{ site }} with this email address. It already has an account, so no new one was made.{% endblocktranslate %}</p>
+  <p>{% blocktranslate with username=user.username %}Your username: {{ username }}{% endblocktranslate %}</p>
+  {% if state == 'waiting' %}
+    <p>{% translate "Your account is still waiting for approval - you'll get an email when you can sign in." %}</p>
+  {% elif state == 'switched_off' %}
+    <p>{% translate "This account is switched off. To use it again, contact the site's administrators." %}</p>
+  {% else %}
+    <p><a href="{{ url }}" style="display: inline-block; padding: 11px 20px; background: #374151; color: #fff; border-radius: 10px; text-decoration: none; font-weight: 600;">{% translate "sign in"|capfirst %}</a></p>
+    <p style="font-size: 13px; color: #6b7280;">
+      {% if link_url %}<a href="{{ link_url }}" style="color: #374151;">{% translate "Sign in without a password - with a link by email" %}</a><br>{% endif %}
+      <a href="{{ reset_url }}" style="color: #374151;">{% translate "Forgot your password? Set a new one" %}</a>
+    </p>
+  {% endif %}
+  <p style="font-size: 13px; color: #6b7280;">{% translate "Wasn't this you? Then you can ignore this email - nothing has changed." %}</p>
+</body></html>

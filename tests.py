@@ -331,7 +331,7 @@ class RegistrationMailTests(TestCase):
   @override_settings(CMNSD_REGISTRATION_REQUIRES_APPROVAL=True, CMNSD_REGISTRATION_REASON=False, REGISTRATION_NOTIFY_EMAIL='beheer@example.com')
   def test_a_failing_notification_is_logged(self):
     from unittest import mock
-    with mock.patch('cmnsd.views.auth.register.send_mail', side_effect=OSError('connection refused')), \
+    with mock.patch('cmnsd.mails.EmailMultiAlternatives.send', side_effect=OSError('connection refused')), \
          self.assertLogs('cmnsd.views.auth.register', 'ERROR') as logged:
       self.client.post(reverse('register'), self.data)
     self.assertTrue(get_user_model().objects.filter(username='anna').exists())   # registered all the same
@@ -422,3 +422,131 @@ class LogEntryAdminTests(TestCase):
     staff.save()
     self.client.force_login(staff)
     self.assertEqual(self.client.get(reverse('admin:admin_logentry_changelist')).status_code, 403)
+
+
+APPROVAL = dict(CMNSD_REGISTRATION_REQUIRES_APPROVAL=True, CMNSD_REGISTRATION_REASON=False, REGISTRATION_NOTIFY_EMAIL='beheer@example.com')
+
+
+@override_settings(**APPROVAL)
+class RegisteredAgainTests(TestCase):
+  """Registering with an address that already has an account: no second
+  account, a mail to that address, and the usual answer - the form doesn't
+  tell who has an account."""
+
+  data = {'email': 'Anna@Example.com', 'username': 'anna2', 'password1': 'een-lang-wachtwoord-7', 'password2': 'een-lang-wachtwoord-7'}
+
+  def setUp(self):
+    from django.core.cache import cache
+    cache.clear()
+    self.anna = get_user_model().objects.create_user('anna', email='anna@example.com', password='een-lang-wachtwoord-7')
+
+  def register(self, **changes):
+    from django.core import mail
+    mail.outbox = []
+    response = self.client.post(reverse('register'), {**self.data, **changes}, follow=True)
+    return response.content.decode().replace('&#x27;', "'"), list(mail.outbox)
+
+  def test_no_second_account_the_owner_is_mailed(self):
+    page, outbox = self.register()
+    self.assertFalse(get_user_model().objects.filter(username='anna2').exists())
+    self.assertEqual([m.to for m in outbox], [['anna@example.com']])          # only the owner - no "new registration" to staff
+    self.assertIn('already have an account', outbox[0].subject)
+    self.assertIn('Your username: anna', outbox[0].body)
+    self.assertIn(reverse('password_reset'), outbox[0].body)
+    self.assertIn("pending approval", page)                                     # the usual answer
+
+  def test_the_same_answer_as_a_new_account(self):
+    again, _outbox = self.register()
+    new, _outbox = self.register(email='bram@example.com', username='bram')
+    import re
+    strip = lambda html: re.sub(r'csrfmiddlewaretoken[^>]*', '', html)                 # a token per request
+    self.assertEqual(strip(again).replace('anna2', ''), strip(new).replace('bram', ''))
+
+  def test_at_most_one_mail_an_hour(self):
+    self.register()
+    _page, outbox = self.register(username='anna3')
+    self.assertEqual(outbox, [])
+    self.assertFalse(get_user_model().objects.filter(username='anna3').exists())
+
+  def test_still_waiting(self):
+    self.anna.is_active = False
+    self.anna.save()
+    _page, outbox = self.register()
+    self.assertIn('still waiting for approval', outbox[0].body)
+    self.assertNotIn(reverse('password_reset'), outbox[0].body)
+
+  @override_settings(CMNSD_REGISTRATION_REQUIRES_APPROVAL=False)
+  def test_without_approval_not_signed_in(self):
+    page, outbox = self.register()
+    self.assertIn('Check your email', page)
+    self.assertNotIn('_auth_user_id', self.client.session)
+    self.assertEqual(len(outbox), 1)
+
+  def test_the_profile_refuses_an_address_in_use(self):
+    from cmnsd.forms.profile import ProfileForm
+    bram = get_user_model().objects.create_user('bram', email='bram@example.com')
+    form = ProfileForm({'email': 'ANNA@example.com'}, instance=bram)
+    self.assertIn('email', form.errors)
+    self.assertTrue(ProfileForm({'email': 'Bram@example.com'}, instance=bram).is_valid())   # its own, in other capitals
+
+
+class MailPreviewTests(TestCase):
+  """accounts/mails/ - every mail the site sends, with example data, for
+  staff; nothing is sent."""
+
+  def setUp(self):
+    from django.contrib.auth.models import Permission
+    self.staff = get_user_model().objects.create_user('beheer', email='beheer@example.com', is_staff=True)
+    self.staff.user_permissions.add(Permission.objects.get(codename='change_user'))
+    self.staff.save()
+
+  def test_every_mail_in_every_language(self):
+    from django.conf import settings
+    from django.core import mail
+    from cmnsd.mails import MAILS
+    self.client.force_login(self.staff)
+    for item in MAILS:
+      for code, _name in settings.LANGUAGES:
+        response = self.client.get(reverse('mail_preview', args=[item.key]), {'lang': code})
+        self.assertEqual(response.status_code, 200, (item.key, code))
+        self.assertTrue(response.context['subject'], (item.key, code))
+        self.assertTrue(response.context['text'].strip(), (item.key, code))
+    self.assertEqual(mail.outbox, [])
+    self.assertFalse(get_user_model().objects.filter(username='anna').exists())
+
+  def test_the_html_on_its_own(self):
+    self.client.force_login(self.staff)
+    response = self.client.get(reverse('mail_preview_html', args=['approved']), {'lang': 'en'})
+    self.assertEqual(response.status_code, 200)
+    self.assertIn('approved', response.content.decode())
+    self.assertEqual(self.client.get(reverse('mail_preview_html', args=['registration_notify'])).status_code, 404)   # plain text only
+
+  @override_settings(SITE_NAME="Anna's Archive")
+  def test_a_subject_is_not_html(self):
+    from django.test import RequestFactory
+    from cmnsd import mails
+    for key in ('approved', 'login_link', 'registered_again', 'registration_notify'):
+      subject = mails.preview(key, self._request(), 'en')[1]
+      self.assertIn("Anna's Archive", subject, key)
+
+  def _request(self):
+    from django.test import RequestFactory
+    request = RequestFactory().get('/')
+    request.user = self.staff
+    return request
+
+  def test_the_same_templates_as_sending(self):
+    from django.test import RequestFactory
+    from cmnsd import mails, registration
+    request = RequestFactory().get('/')
+    user = get_user_model().objects.create_user('anna', email='anna@example.com')
+    preview = mails.render('registered_again', registration.registered_again_context(request, user), 'en')
+    self.assertIn('Your username: anna', preview[1])
+    self.assertIn('<a href=', preview[2])
+
+  def test_not_for_others(self):
+    self.assertEqual(self.client.get(reverse('mail_previews')).status_code, 404)
+    plain = get_user_model().objects.create_user('lezer', is_staff=True)
+    plain.save()
+    self.client.force_login(plain)
+    self.assertEqual(self.client.get(reverse('mail_previews')).status_code, 404)

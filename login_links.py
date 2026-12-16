@@ -39,8 +39,6 @@ from datetime import timedelta
 from django.conf import settings
 from django.contrib.admin.models import CHANGE, LogEntry
 from django.contrib.auth import login
-from django.core.mail import EmailMultiAlternatives
-from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -175,11 +173,8 @@ def send(request, user, purpose, sender=None, message='', next_url=''):
     'url': request.build_absolute_uri(reverse('login_link', args=[token])),
     'expires_at': link.expires_at, 'site_name': getattr(settings, 'SITE_NAME', ''),
   }
-  with translation.override(_language(user, purpose)):
-    subject = ' '.join(render_to_string('auth/mail/login_link_subject.txt', context).split())
-    mail = EmailMultiAlternatives(subject, render_to_string('auth/mail/login_link.txt', context), settings.DEFAULT_FROM_EMAIL, [user.email])
-    mail.attach_alternative(render_to_string('auth/mail/login_link.html', context), 'text/html')
-  mail.send()
+  from cmnsd import mails
+  mails.send('login_link', context, [user.email], _language(user, purpose))
   _log(sender or user, user, "Login link sent" if sender else "Login link requested")
   return link
 

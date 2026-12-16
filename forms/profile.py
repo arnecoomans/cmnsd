@@ -11,3 +11,12 @@ class ProfileForm(forms.ModelForm):
   class Meta:
     model = User
     fields = ('email', 'first_name', 'last_name')
+
+  def clean_email(self):
+    """An address another account has is refused - signed in, saying so
+    gives nothing away. Capitals aside (registration.accounts_with_email)."""
+    from cmnsd import registration
+    email = self.cleaned_data['email']
+    if registration.accounts_with_email(email).exclude(pk=self.instance.pk).exists():
+      raise forms.ValidationError(_("Another account already uses this email address."))
+    return email
