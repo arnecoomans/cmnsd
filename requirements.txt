@@ -1,10 +1,10 @@
 # Django
-Django >= 6.0.4
+Django >= 6.1.4
 
 # HTML Output
-beautifulsoup4 >= 4.14.3
-minify-html >= 0.16.4
+beautifulsoup4 >= 4.15.0
+minify-html >= 0.18.1
 
 # Markdown
-markdown >= 3.5.4
-nh3 >= 0.2.18
+markdown >= 3.11.4
+nh3 >= 0.3.8
