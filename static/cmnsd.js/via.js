@@ -15,8 +15,12 @@
 // (enhance.js), so a region's content loaded later (an opened section, a
 // live list) is linked too, and an element that arrives later (deferred
 // tags) is still found. Without JS: plain links, no highlight.
+//
+// A new object just created in a dialog (dialog.js, data-cmnsd-create-via)
+// comes back as a via too: highlighted, and scrolled into view once.
 
 import { once } from './dom.js';
+import { VIA_SCROLL } from './dialog.js';
 
 const VIA_LINKS = '[data-cmnsd-via-links]';
 const VIA = '[data-cmnsd-via]';
@@ -59,5 +63,11 @@ export function bindVia(root) {
   marked.filter((el) => arrived.has(el.dataset.cmnsdVia) && once(el, 'via-mark')).forEach((el) => {
     el.classList.add('is-via');
     if (el.dataset.cmnsdViaTitle) el.title = el.title ? `${el.title} · ${el.dataset.cmnsdViaTitle}` : el.dataset.cmnsdViaTitle;
+    // Just created here (dialog.js, data-cmnsd-create-via): into view, once.
+    if (sessionStorage.getItem(VIA_SCROLL) === el.dataset.cmnsdVia) {
+      sessionStorage.removeItem(VIA_SCROLL);
+      const box = el.getBoundingClientRect();
+      if (box.top < 0 || box.bottom > window.innerHeight) el.scrollIntoView({ block: 'center' });
+    }
   });
 }

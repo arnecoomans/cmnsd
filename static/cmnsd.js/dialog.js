@@ -147,8 +147,22 @@ export function createDialog(url, { title = '', messages = 'show' } = {}) {
 //   <button data-cmnsd-create="/api/event/new/?kind=historical"
 //           data-cmnsd-create-title="New event" data-cmnsd-create-then="open">
 // then: "open" (default) goes to the new object's page, "reload" reloads
-// this one (messages kept over it). Event delegation: works for buttons
-// added later.
+// this one (messages kept over it). With data-cmnsd-create-via="<kind>"
+// (e.g. "event") a reload comes back with ?via_<kind>=<new token> instead -
+// any other via_* dropped - so via.js highlights the new object on the
+// page, scrolled into view once (VIA_SCROLL). Event delegation: works for
+// buttons added later.
+export const VIA_SCROLL = 'cmnsd:via-scroll';
+
+// This address, with via_<kind>=<token> as its only via_ parameter.
+function addressVia(kind, token) {
+  const url = new URL(window.location.href);
+  [...url.searchParams.keys()].filter((key) => key.startsWith('via_')).forEach((key) => url.searchParams.delete(key));
+  url.searchParams.set(`via_${kind}`, token);
+  url.hash = '';
+  return url.pathname + url.search;
+}
+
 export function bindCreateButtons(root) {
   root.addEventListener('click', async (event) => {
     const button = event.target.closest('[data-cmnsd-create]');
@@ -157,7 +171,16 @@ export function bindCreateButtons(root) {
     // The page changes next: "added" is kept for it (messages.js).
     const created = await createDialog(button.dataset.cmnsdCreate, { title: button.dataset.cmnsdCreateTitle || '', messages: 'keep' });
     if (!created) return;
-    if ((button.dataset.cmnsdCreateThen || 'open') === 'reload' || !created.url) window.location.reload();
-    else window.location.href = created.url;
+    if ((button.dataset.cmnsdCreateThen || 'open') === 'reload' || !created.url) {
+      const kind = button.dataset.cmnsdCreateVia;
+      if (kind && created.token) {
+        sessionStorage.setItem(VIA_SCROLL, `${kind}:${created.token}`);
+        window.location.href = addressVia(kind, created.token);
+      } else {
+        window.location.reload();
+      }
+    } else {
+      window.location.href = created.url;
+    }
   });
 }
