@@ -128,9 +128,10 @@ def filter_queryset(model_cls, entry, queryset, params, request=None):
           term_q |= Q(**{contains(field): term})
         if extra:
           term_q |= extra(term, request)
-        queryset = queryset.filter(term_q)
-      if extra:
-        queryset = queryset.distinct()   # related lookups can repeat a row
+        # Each term in a subquery of its own: filtered in place, every
+        # term's related lookups (an event's people, its places) would join
+        # again - five words, five sets of joins multiplied into each other.
+        queryset = queryset.filter(pk__in=model_cls._base_manager.filter(term_q).values('pk'))
     else:
       errors['search'] = f"'{entry['name']}' is not searchable."
 
