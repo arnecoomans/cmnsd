@@ -18,7 +18,8 @@
 // until it's tapped again (a separate class: a phone's simulated mouse-out
 // after a tap clears is-linked). A tap elsewhere on the image clears it. With
 // no region showing (switched off, or another image in a browser), clicks go
-// through as ever.
+// through as ever - and so does the link's title ("view larger"): set aside
+// while regions show (it would hover over a name), back when they don't.
 //
 // Marking one: a button marked
 //   data-cmnsd-mark="<selector>"      the element over the image (its box)
@@ -62,9 +63,27 @@ function mark(key, on, className = 'is-linked') {
   document.querySelectorAll(selector).forEach((el) => el.classList.toggle(className, on));
 }
 
+// The link around an area: its title only while no region shows - checked
+// on each hover, as the regions are switched on and off.
+function linkTitle(area) {
+  const link = area.closest('a');
+  if (!link) return;
+  if (showing(area)) {
+    if (link.hasAttribute('title')) {
+      link.dataset.cmnsdRegionsTitle = link.getAttribute('title');
+      link.removeAttribute('title');
+    }
+  } else if (link.dataset.cmnsdRegionsTitle !== undefined) {
+    link.setAttribute('title', link.dataset.cmnsdRegionsTitle);
+    delete link.dataset.cmnsdRegionsTitle;
+  }
+}
+
 export function bindRegions(root) {
   root.addEventListener('click', onAreaClick, true);   // capture: before the image's link
   ['mouseover', 'focusin'].forEach((type) => root.addEventListener(type, (event) => {
+    const area = event.target.closest?.('[data-cmnsd-regions-area]');
+    if (area) linkTitle(area);
     const el = event.target.closest?.(ANY);
     if (el) mark(keyOf(el), true);
   }));
