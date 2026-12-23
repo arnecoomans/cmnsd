@@ -6,6 +6,7 @@ link - and a model can say how its hidden mentions read (a person's name
 obfuscated: Person.mention_hidden_text).
 
   CMNSD_MENTION_MODELS = ['person', 'content', 'event', 'place']   # API names
+  CMNSD_MENTION_HASH_MODELS = ['tag']   # also after "#" while typing (#indie)
 
 Fail closed: without a request nobody is known, so nothing is visible - a
 forgotten request costs readability, never privacy. A mention of something
@@ -55,14 +56,20 @@ def mention_field_attrs():
   """The attributes that make a textarea offer mentions while typing
   (cmnsd.js mentions.js): the kinds with their own names in the current
   language - "person:People,event:Events" - and the API's search
-  parameter. Empty without mentionable models."""
+  parameter. Empty without mentionable models. CMNSD_MENTION_HASH_MODELS:
+  the kinds a "#" searches too - "#indie" for a tag - as
+  data-cmnsd-mentions-hash; stored the same, [Indië](tag:<token>)."""
   from django.utils.text import capfirst
   from cmnsd.api.filtering import search_character
   models = mention_models()
   if not models:
     return {}
   kinds = ','.join(f'{name}:{capfirst(model._meta.verbose_name_plural)}' for name, model in models.items())
-  return {'data-cmnsd-mentions': kinds, 'data-cmnsd-mentions-param': search_character()}
+  attrs = {'data-cmnsd-mentions': kinds, 'data-cmnsd-mentions-param': search_character()}
+  hash_kinds = [name for name in getattr(settings, 'CMNSD_MENTION_HASH_MODELS', ()) if name in models]
+  if hash_kinds:
+    attrs['data-cmnsd-mentions-hash'] = ','.join(hash_kinds)
+  return attrs
 
 
 class MentionProcessor(Treeprocessor):

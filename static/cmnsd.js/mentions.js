@@ -23,6 +23,11 @@
 // search fills in only the destination - "person:<token>)" - and the
 // words stay. No second ")" when one follows already.
 //
+// data-cmnsd-mentions-hash="tag" - "#" starts a search too, of those kinds
+// only: "#indie" finds the tag, stored as any mention ([Indië](tag:<token>)).
+// Never a Markdown heading ("# " - a space after it), "##", or a link's
+// anchor ("](#section)").
+//
 // data-cmnsd-mentions-mode="label" - a text that must stay as written (a
 // transcript): only that, never a name from the archive in place of the
 // words; a bare "@" opens nothing (an old document may have one). There,
@@ -38,16 +43,21 @@ const SELECTOR = 'textarea[data-cmnsd-mentions]';
 const MIN_CHARS = 2;
 const PER_KIND = 4;
 const DELAY = 250;
-// "@" at the start of the text or after a space or "(", then the search:
-// at least MIN_CHARS to start, words with spaces after that ("@eric
-// coomans") - not across a line, another "@" or brackets.
-const TRIGGER = new RegExp(`(^|[\\s(])@([^\\s@\\[\\]()][^\\n@\\[\\]()]{${MIN_CHARS - 1},60})$`);
+// "@" (or "#", data-cmnsd-mentions-hash) at the start of the text or after
+// a space or "(", then the search: at least MIN_CHARS to start, words with
+// spaces after that ("@eric coomans") - not across a line, another "@" or
+// "#", or brackets.
+const TRIGGER = new RegExp(`(^|[\\s(])([@#])([^\\s@#\\[\\]()][^\\n@#\\[\\]()]{${MIN_CHARS - 1},60})$`);
 
-function kinds(textarea) {
-  return textarea.dataset.cmnsdMentions.split(',').filter(Boolean).map((part) => {
+// The kinds to search: all of them after "@", after "#" only the hash ones.
+function kinds(textarea, sign = '@') {
+  const all = textarea.dataset.cmnsdMentions.split(',').filter(Boolean).map((part) => {
     const [name, ...label] = part.split(':');
     return { name, label: label.join(':') || name };
   });
+  if (sign !== '#') return all;
+  const hash = (textarea.dataset.cmnsdMentionsHash || '').split(',').filter(Boolean);
+  return all.filter((kind) => hash.includes(kind.name));
 }
 
 // A label can't hold brackets unescaped: they'd end the link.
@@ -55,14 +65,18 @@ export function escapeLabel(text) {
   return text.replace(/([[\]\\])/g, '\\$1');
 }
 
-// mentionAt(text, caret) - the "@..." ending at the caret: {start, query,
-// destination}, start being where the "@" is, destination true when it's a
-// link's address after "](" (your own label before it) - or null.
-export function mentionAt(text, caret) {
+// mentionAt(text, caret, hash) - the "@..." (or, with hash, "#...") ending
+// at the caret: {start, query, destination, sign}, start being where the
+// "@" is, destination true when it's a link's address after "](" (your own
+// label before it) - or null. A "#" there is an anchor, not a mention.
+export function mentionAt(text, caret, hash = false) {
   const match = TRIGGER.exec(text.slice(0, caret));
   if (!match) return null;
-  const start = caret - match[2].length - 1;
-  return { start, query: match[2], destination: text.slice(0, start).endsWith('](') };
+  const sign = match[2];
+  const start = caret - match[3].length - 1;
+  const destination = text.slice(0, start).endsWith('](');
+  if (sign === '#' && (!hash || destination)) return null;
+  return { start, query: match[3], destination, sign };
 }
 
 // wrapSelection(text, from, to) - the selected words as "[words](@", for
@@ -73,7 +87,7 @@ export function wrapSelection(text, from, to) {
   if (!words) return null;
   const wrapped = `[${escapeLabel(text.slice(from, to))}](@`;
   const caret = from + wrapped.length;
-  return { text: text.slice(0, from) + wrapped + text.slice(to), caret, found: { start: caret - 1, query: words, destination: true } };
+  return { text: text.slice(0, from) + wrapped + text.slice(to), caret, found: { start: caret - 1, query: words, destination: true, sign: '@' } };
 }
 
 // mentionText(found, name, kind, token, after) - what replaces "@...": the
@@ -87,6 +101,7 @@ export function mentionText(found, name, kind, token, after = '') {
 function bindMentions(textarea) {
   if (!once(textarea, 'mentions')) return;
   const param = textarea.dataset.cmnsdMentionsParam || 'q';
+  const hash = Boolean(textarea.dataset.cmnsdMentionsHash);
   const labelsOnly = textarea.dataset.cmnsdMentionsMode === 'label';
   const box = document.createElement('div');
   box.className = 'mention-results';
@@ -128,7 +143,7 @@ function bindMentions(textarea) {
   };
 
   // The "@..." right before the caret, if the caret is at the end of one.
-  const trigger = () => (textarea.selectionStart === textarea.selectionEnd ? mentionAt(textarea.value, textarea.selectionStart) : null);
+  const trigger = () => (textarea.selectionStart === textarea.selectionEnd ? mentionAt(textarea.value, textarea.selectionStart, hash) : null);
 
   const render = (groups) => {
     box.innerHTML = '';
@@ -182,7 +197,7 @@ function bindMentions(textarea) {
       return;
     }
     current = found;
-    const groups = await Promise.all(kinds(textarea).map(async (kind) => {
+    const groups = await Promise.all(kinds(textarea, found.sign).map(async (kind) => {
       const url = apiUrl(config.apiRoot, [kind.name], { [param]: found.query, format: 'picker' });
       try {
         const { data } = await request(url, { signal, messages: 'none' });
