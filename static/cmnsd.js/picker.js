@@ -13,6 +13,9 @@
 // submits the form - actions.js then POSTs the action. Options on the form:
 //   data-picker-param="q"      the search parameter (CMNSD_SEARCH_CHARACTER)
 //   data-picker-exclude="a,b"  tokens not to offer (e.g. the item itself)
+//   data-picker-repeat         a chosen token stays on offer: for a target
+//                              that changes between choices (a selection
+//                              of photos), where the same one is chosen again
 //   data-picker-as="object"    the chosen token becomes the action's object
 //                              (data-object-token) instead of the value -
 //                              "make THIS a part of <chosen>"
@@ -31,7 +34,8 @@
 //                              with ?<param>=<search>; once saved, the new
 //                              object is chosen like a search result
 // After a choice the search and results clear and the chosen token is
-// excluded from then on, so adding several in a row is quick.
+// excluded from then on (not with data-picker-repeat), so adding several
+// in a row is quick.
 //
 // A field picker - an element (not a form) marked data-cmnsd-picker inside
 // another form, rendered by cmnsd.forms.widgets.PickerInput - chooses one
@@ -51,6 +55,9 @@ import { createDialog } from './dialog.js';
 import { config, dbg } from './context.js';
 
 const SELECTOR = '[data-cmnsd-picker]';
+
+// 'José' -> 'jose': cmnsd.models.search.fold for the exact-match check.
+const fold = (text) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLocaleLowerCase();
 const DELAY = 250;
 const MIN_CHARS = 2;
 
@@ -65,6 +72,8 @@ function bindPicker(picker) {
   const chosen = picker.querySelector('[data-picker-chosen]');
   if (!input || !results) return;
   const exclude = new Set((picker.dataset.pickerExclude || '').split(',').filter(Boolean));
+  const repeat = picker.hasAttribute('data-picker-repeat');
+  const chose = (token) => { if (!repeat) exclude.add(token); };
   // Only the latest search counts (api.js latest: waits DELAY, aborts the one before).
   const search = latest(async (signal) => {
     const query = input.value.trim();
@@ -93,9 +102,11 @@ function bindPicker(picker) {
     const newUrl = picker.dataset.pickerNewUrl;
     const newDialog = picker.dataset.pickerNewDialog;
     if (!create && !newUrl && !newDialog) return;
-    const wanted = query.toLocaleLowerCase();
+    // Accents and case don't count, as in the search (cmnsd/models/search.py):
+    // "jose" is José, not a new one.
+    const wanted = fold(query);
     const exact = [...results.querySelectorAll('[data-picker-name]')]
-      .some((el) => el.dataset.pickerName.toLocaleLowerCase() === wanted);
+      .some((el) => fold(el.dataset.pickerName) === wanted);
     // An exact match: no instant create (a second "Bake" tag). A form (new
     // url / dialog) is still offered - a namesake is real (a father and son
     // both "Jan Schriek"), and the form has room for its own checks.
@@ -162,7 +173,7 @@ function bindPicker(picker) {
         else if (value) value.value = token;
         if (chosen) chosen.textContent = created.name;
         if (fresh) fresh.value = '';
-        exclude.add(token);
+        chose(token);
         submit();
       });
       return;
@@ -180,7 +191,7 @@ function bindPicker(picker) {
     else if (value) value.value = token;
     if (chosen) chosen.textContent = button.dataset.pickerName || token;
     if (fresh) fresh.value = '';
-    exclude.add(token);
+    chose(token);
     dbg('picker chose', token);
     submit();
   }

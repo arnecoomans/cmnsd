@@ -1,7 +1,8 @@
-from unittest import mock
+from unittest import mock, skipUnless
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
+from django.db import connection
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils import translation
@@ -210,14 +211,39 @@ class UiStateResponseTests(TestCase):
 
 
 class ContainsLookupTests(TestCase):
-  """cmnsd.models.search.contains: accent-free on PostgreSQL, plain
-  icontains elsewhere (SQLite in development)."""
+  """cmnsd.models.search.contains: accent-free on PostgreSQL (UNACCENT)
+  and SQLite (CMNSD_FOLD, a Python function), plain icontains elsewhere."""
 
-  def test_plain_icontains_off_postgresql(self):
+  def test_plain_icontains_elsewhere(self):
+    from cmnsd.models.search import contains
+    with mock.patch('cmnsd.models.search.connection') as conn:
+      conn.vendor = 'mysql'
+      self.assertEqual(contains('last_name'), 'last_name__icontains')
+
+  def test_fold_on_sqlite(self):
     from cmnsd.models.search import contains
     with mock.patch('cmnsd.models.search.connection') as conn:
       conn.vendor = 'sqlite'
-      self.assertEqual(contains('last_name'), 'last_name__icontains')
+      self.assertEqual(contains('places__name'), 'places__name__fold__icontains')
+
+  def test_fold_strips_accents_and_case(self):
+    from cmnsd.models.search import fold
+    self.assertEqual(fold('José'), 'jose')
+    self.assertEqual(fold('RIEDÉ Ærø'), 'riede ærø')
+    self.assertIsNone(fold(None))
+
+  @skipUnless(connection.vendor == 'sqlite', 'SQLite only')
+  def test_sqlite_search_ignores_accents_both_ways(self):
+    from cmnsd.models.search import contains
+    users = get_user_model().objects
+    users.create(username='josé')
+    users.create(username='riede')
+    self.assertTrue(users.filter(**{contains('username'): 'jose'}).exists())
+    self.assertTrue(users.filter(**{contains('username'): 'JOSÉ'}).exists())
+    self.assertTrue(users.filter(**{contains('username'): 'riedé'}).exists())
+    self.assertFalse(users.filter(**{contains('username'): 'josef'}).exists())
+    # A wildcard in the search is a character, not a pattern.
+    self.assertFalse(users.filter(**{contains('username'): 'j%'}).exists())
 
   def test_unaccent_on_postgresql(self):
     from cmnsd.models.search import contains

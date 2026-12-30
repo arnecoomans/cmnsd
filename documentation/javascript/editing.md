@@ -30,6 +30,7 @@ Search for an object and choose it. As an **action form** - choosing submits it:
 `cmnsd/edit/link_picker.html` writes this for a relation. Typing (two characters or more) asks `api/<model>/?q=...&format=picker`, which renders `<model>/<model>_picker.html` - rows with a `[data-picker-choose="<token>"]` button, best match first. Enter takes the first, arrows move, Escape clears.
 
 - `data-picker-exclude` - tokens not to offer; a chosen one is added, so several can be added in a row.
+- `data-picker-repeat` - a chosen one stays on offer: for a target that changes between choices (phtchv's select bar: a selection of photos), where the same one is chosen again.
 - `data-picker-create="<label>"` - without an exact match, offer to create one by name (a tag).
 - `data-picker-new-dialog="<api/<model>/new/>"` - without an exact match, "+ new" opens the model's create form in a dialog; the new object is then chosen like a result.
 - `data-picker-new-url` - for a model created on a page of its own: a link there in a new tab.
