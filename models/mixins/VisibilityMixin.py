@@ -1,21 +1,55 @@
 from django.db import models
 from django.conf import settings
 from django.core.exceptions import FieldDoesNotExist
-from django.utils.translation import gettext_lazy as _
+from django.utils.functional import lazy
+from django.utils.translation import gettext, gettext_lazy as _
+
+
+FAMILY_LABEL = _('Family')
+
+
+def _family_label():
+  """The name of level 'f': "Family", or settings.CMNSD_VISIBILITY_FAMILY_LABEL
+  (a site where it's friends, say). Only the name: 'f' and everything it
+  does stay the same. A custom name is translated if the catalog has it."""
+  custom = getattr(settings, 'CMNSD_VISIBILITY_FAMILY_LABEL', '')
+  return gettext(custom) if custom else str(FAMILY_LABEL)
+
+
+family_label = lazy(_family_label, str)
+
+
+class Visibility(models.TextChoices):
+  PUBLIC = 'p', _('Public')
+  COMMUNITY = 'c', _('Community')
+  FAMILY = 'f', family_label()
+  PRIVATE = 'q', _('Private')
+
+
+def visibility_choices():
+  """The visibility field's choices, as a callable: a migration keeps a
+  reference to it rather than the labels, so a custom family label
+  doesn't ask for a migration."""
+  return Visibility.choices
+
+
+# A fixed word per level, for CSS classes and the like - the label is
+# translated and may be renamed.
+VISIBILITY_KEYS = {'p': 'public', 'c': 'community', 'f': 'family', 'q': 'private'}
 
 
 class VisibilityMixin(models.Model):
   """Adds a public/community/family/private visibility level."""
 
-  class Visibility(models.TextChoices):
-    PUBLIC = 'p', _('Public')
-    COMMUNITY = 'c', _('Community')
-    FAMILY = 'f', _('Family')
-    PRIVATE = 'q', _('Private')
+  Visibility = Visibility
+  # The package's __init__ imports this class over its module name, so a
+  # migration's cmnsd.models.mixins.VisibilityMixin.visibility_choices
+  # resolves through here - as TokenMixin.generate_public_id does.
+  visibility_choices = visibility_choices
 
   visibility = models.CharField(
     max_length=1,
-    choices=Visibility.choices,
+    choices=visibility_choices,
     default=getattr(settings, 'DEFAULT_MODEL_VISIBILITY', Visibility.COMMUNITY),
   )
 
@@ -133,6 +167,11 @@ class VisibilityMixin(models.Model):
   @property
   def is_private(self):
     return self.visibility == 'q'
+
+  @property
+  def visibility_key(self):
+    """'public', 'community', 'family' or 'private' - whatever the label."""
+    return VISIBILITY_KEYS.get(self.visibility, '')
 
   @property
   def is_family(self):

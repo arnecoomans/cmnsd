@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: cmnsd\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 15:28+0100\n"
+"POT-Creation-Date: 2026-12-30 13:02+0100\n"
 "PO-Revision-Date: 2026-10-31 12:00+0100\n"
 "Last-Translator: Arne Coomans\n"
 "Language-Team: Dutch\n"
@@ -317,11 +317,12 @@ msgstr "verwijderd"
 msgid "private"
 msgstr "privé"
 
-#: models/Mention.py:311
-msgid "family only"
-msgstr "alleen familie"
+#: models/Mention.py:312
+#, python-format
+msgid "%(level)s only"
+msgstr "alleen %(level)s"
 
-#: models/Mention.py:359
+#: models/Mention.py:360
 #, python-format
 msgid "You mentioned “%(name)s” (%(reach)s): not everyone who reads this sees that link - only the words."
 msgstr "Je noemde “%(name)s” (%(reach)s): niet iedereen die dit leest ziet die link - alleen de woorden."
@@ -550,19 +551,19 @@ msgstr "Korte unieke code voor het openbare adres en de API"
 msgid "Comma-separated translations, auto-populated on save"
 msgstr "Vertalingen gescheiden door komma's, ingevuld bij opslaan"
 
-#: models/mixins/VisibilityMixin.py:11
-msgid "Public"
-msgstr "Openbaar"
-
-#: models/mixins/VisibilityMixin.py:12
-msgid "Community"
-msgstr "Leden"
-
-#: models/mixins/VisibilityMixin.py:13
+#: models/mixins/VisibilityMixin.py:8
 msgid "Family"
 msgstr "Familie"
 
-#: models/mixins/VisibilityMixin.py:14
+#: models/mixins/VisibilityMixin.py:23
+msgid "Public"
+msgstr "Openbaar"
+
+#: models/mixins/VisibilityMixin.py:24
+msgid "Community"
+msgstr "Leden"
+
+#: models/mixins/VisibilityMixin.py:26
 msgid "Private"
 msgstr "Privé"
 
@@ -1258,3 +1259,6 @@ msgstr "Bewerkmodus staat aan."
 #: views/ui.py:63
 msgid "Edit mode is off."
 msgstr "Bewerkmodus staat uit."
+
+#~ msgid "family only"
+#~ msgstr "alleen familie"

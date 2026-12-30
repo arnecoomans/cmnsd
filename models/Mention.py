@@ -308,7 +308,8 @@ def mention_reach(obj):
   if visibility == 'q':
     return (OWNER, owner, _("private"))
   if visibility == 'f':
-    return (FAMILY, owner, _("family only"))
+    from cmnsd.models.mixins.VisibilityMixin import family_label
+    return (FAMILY, owner, _("%(level)s only") % {'level': str(family_label()).lower()})
   return (WIDE, None, '')
 
 
