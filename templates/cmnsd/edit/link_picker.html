@@ -16,11 +16,13 @@
   Optional `action` (default link) and `insert` (default append): another
   action taking {relation, token} - e.g. a person's add_relative, with
   insert='reload' when the change reaches further than one chip.
+  Optional `autofocus`: the search box takes the focus when the page
+  loads - for one picker per page, where adding is what you came for.
 {% endcomment %}
 <form class="picker picker--inline" data-cmnsd-picker="{{ picker_model }}" data-picker-param="{{ search_character }}" data-picker-exclude="{{ exclude }}"{% if can_create %} data-picker-create="+ {% translate 'create'|capfirst %}"{% endif %}{% if can_new and new_dialog %} data-picker-new-dialog="{{ new_dialog }}" data-picker-new-param="{{ new_param }}" data-picker-new-label="+ {{ new_label }}"{% elif can_new and new_url %} data-picker-new-url="{{ new_url }}" data-picker-new-param="{{ new_param }}" data-picker-new-label="+ {{ new_label }}"{% endif %}
       data-cmnsd-action="{{ action|default:'link' }}" data-model="{{ model }}" data-object-token="{{ owner.token }}" data-cmnsd-target="{{ target }}" data-cmnsd-insert="{{ insert|default:'append' }}">
   <label class="picker__label"><span class="visually-hidden">{{ label }}</span>
-    <input type="search" data-picker-input autocomplete="off" placeholder="{{ placeholder }}">
+    <input type="search" data-picker-input autocomplete="off" placeholder="{{ placeholder }}"{% if autofocus %} autofocus{% endif %}>
   </label>
   <input type="hidden" name="relation" value="{{ relation }}">
   <input type="hidden" name="token" value="" data-picker-value>
