@@ -47,13 +47,18 @@ export function asked(el) {
 }
 
 // busy(elements, fn) - disables the elements while fn's promise runs, and
-// enables them again after (those still on the page).
+// enables them again after (those still on the page). Disabling drops the
+// focus, so the one that had it gets it back - typing goes on where it was
+// (a picker: the next name).
 export async function busy(elements, fn) {
   const list = [...elements];
+  const focused = list.find((el) => el === document.activeElement);
   list.forEach((el) => { el.disabled = true; });
   try {
     return await fn();
   } finally {
     list.forEach((el) => { if (el.isConnected) el.disabled = false; });
+    // Only when nothing else took the focus meanwhile (it fell to the body).
+    if (focused && focused.isConnected && (document.activeElement === document.body || !document.activeElement)) focused.focus();
   }
 }

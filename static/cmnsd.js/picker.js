@@ -33,9 +33,9 @@
 //                              (dialog.js, cmnsd object_create), prefilled
 //                              with ?<param>=<search>; once saved, the new
 //                              object is chosen like a search result
-// After a choice the search and results clear and the chosen token is
-// excluded from then on (not with data-picker-repeat), so adding several
-// in a row is quick.
+// After a choice the search and results clear, the search box keeps the
+// focus, and the chosen token is excluded from then on (not with
+// data-picker-repeat), so adding several in a row is quick.
 //
 // A field picker - an element (not a form) marked data-cmnsd-picker inside
 // another form, rendered by cmnsd.forms.widgets.PickerInput - chooses one
@@ -140,6 +140,10 @@ function bindPicker(picker) {
   }
 
   function submit() {
+    // An action form: the search box keeps (or gets back) the focus - a
+    // clicked result is about to go - so the next one can be typed at once;
+    // busy() (dom.js) returns it after the request.
+    if (isForm) input.focus();
     // An action form always submits; a field picker only when asked to
     // (data-picker-submit) - else the choice waits for the form's own Save.
     if (form && (isForm || picker.hasAttribute('data-picker-submit'))) form.requestSubmit();
