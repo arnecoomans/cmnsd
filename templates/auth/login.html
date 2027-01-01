@@ -150,6 +150,12 @@
     <div style="margin-top: 16px; font-size: 13px; color: #6b7280; text-align: center;">
       <a href="{% url 'password_reset' %}" style="color: #374151; font-weight: 600;">{% translate "forgot password?"|capfirst %}</a>
     </div>
+    {% if registration_link %}
+      {# The register page is always there; linking it is the project's choice (CMNSD_REGISTRATION_LINK). #}
+      <div style="margin-top: 8px; font-size: 13px; color: #6b7280; text-align: center;">
+        {% translate "no account yet?"|capfirst %} <a href="{% url 'register' %}" style="color: #374151; font-weight: 600;">{% translate "register"|capfirst %}</a>
+      </div>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

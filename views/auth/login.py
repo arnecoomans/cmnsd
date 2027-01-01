@@ -21,8 +21,13 @@ class RedirectAuthenticatedLoginView(LoginView):
     return super().dispatch(request, *args, **kwargs)
 
   def get_context_data(self, **kwargs):
-    # "Mail me a login link" next to the password (CMNSD_LOGIN_LINKS).
-    return {**super().get_context_data(**kwargs), 'login_links': login_links.enabled()}
+    # "Mail me a login link" next to the password (CMNSD_LOGIN_LINKS);
+    # "No account yet? Register" (CMNSD_REGISTRATION_LINK).
+    return {
+      **super().get_context_data(**kwargs),
+      'login_links': login_links.enabled(),
+      'registration_link': getattr(settings, 'CMNSD_REGISTRATION_LINK', False),
+    }
 
   def form_valid(self, form):
     response = super().form_valid(form)

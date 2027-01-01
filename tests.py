@@ -210,6 +210,19 @@ class UiStateResponseTests(TestCase):
     self.assertEqual(response.json()['errors'], {'permission': 'sign_in'})
 
 
+class RegistrationLinkTests(TestCase):
+  """The sign-in page links to registration only with CMNSD_REGISTRATION_LINK.
+  By its sentence, not the URL: a project's header may link it as well."""
+
+  @override_settings(CMNSD_REGISTRATION_LINK=False)
+  def test_off(self):
+    self.assertNotContains(self.client.get(reverse('login')), 'No account yet?')
+
+  @override_settings(CMNSD_REGISTRATION_LINK=True)
+  def test_on(self):
+    self.assertContains(self.client.get(reverse('login')), 'No account yet?')
+
+
 class ContainsLookupTests(TestCase):
   """cmnsd.models.search.contains: accent-free on PostgreSQL (UNACCENT)
   and SQLite (CMNSD_FOLD, a Python function), plain icontains elsewhere."""

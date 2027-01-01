@@ -28,6 +28,7 @@ Every setting cmnsd reads. All are optional: cmnsd reads them with `getattr(sett
 | `REGISTER_DEFAULT_GROUPS` | `[]` | Groups a new account joins (a missing group is skipped) |
 | `CMNSD_REGISTRATION_REASON` | follows approval | Ask why someone wants an account: `'required'`, `'optional'` or `False`. Unset: required when accounts need approval, else not asked (accounts.md) |
 | `CMNSD_REGISTRATION_REASON_HELP` | "For example: who you are, and how you know us." | The hint under that field - the project's own wording, with `gettext_lazy` to translate it there |
+| `CMNSD_REGISTRATION_LINK` | `False` | "No account yet? Register" on the sign-in page. The register page is there either way (`accounts/register/`); this only links it |
 | `CMNSD_LOGIN_LINKS` | `False` | Login links by mail (accounts.md) |
 | `CMNSD_LOGIN_LINK_INVITE_MAX_AGE`, `CMNSD_LOGIN_LINK_REQUEST_MAX_AGE` | 7 days, 15 minutes | How long a link works, in seconds |
 | `CMNSD_LOGIN_LINK_REQUESTS_PER_HOUR` | `3` | Requested links per account per hour |

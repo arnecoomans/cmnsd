@@ -35,7 +35,7 @@ Failed sign-ins are counted (`login_throttle.py`): after `CMNSD_LOGIN_ATTEMPTS_P
 | `accounts` | `accounts/` | To the profile when signed in, else to sign in |
 | `login` | `accounts/login/` | Already signed in: redirected, with a message |
 | `logout` | `accounts/logout/` | POST only (Django 5+) - a form with a button, not a link |
-| `register` | `accounts/register/` | |
+| `register` | `accounts/register/` | Always there; linked from the sign-in page with `CMNSD_REGISTRATION_LINK = True` |
 | `profile` | `accounts/profile/` | Email, first and last name |
 | `password_change`, `..._done` | `accounts/password/` | |
 | `password_reset`, `..._done`, `..._confirm`, `..._complete` | `accounts/password-reset/`, `accounts/reset/...` | Needs a working mail backend |
